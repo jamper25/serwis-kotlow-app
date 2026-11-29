@@ -1413,28 +1413,34 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <!-- ══ SEKCJA: MAGAZYN CZĘŚCI ══ -->
 <div class="section" id="sec-magazyn">
-  <div class="zlecenia-summary" id="magazynSummary"></div>
+  <!-- Widok główny: foldery -->
+  <div id="magazynHub">
+    <div id="magazynSummary" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px"></div>
 
-  <button class="io-btn" onclick="openAddPart()" style="margin-bottom:10px;width:100%;background:var(--green)">
-    <span class="io-icon">➕</span> Dodaj część do magazynu
-  </button>
-  <button class="io-btn" onclick="openReorderModal()" style="margin-bottom:10px;width:100%;background:var(--accent)">
-    <span class="io-icon">🛒</span> Do zamówienia
-  </button>
-  <button class="io-btn" onclick="openRaportyHub()" style="margin-bottom:14px;width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border)">
-    <span class="io-icon">📊</span> Raporty
-  </button>
-
-  <div class="search-wrap" style="margin-bottom:12px">
-    <input class="search-input" id="magazynSearch" type="text" placeholder="🔍 Szukaj po numerze lub nazwie..." oninput="renderMagazyn()">
+    <button class="io-btn" onclick="openAddPart()" style="margin-bottom:10px;width:100%;background:var(--green)">
+      <span class="io-icon">➕</span> Dodaj część do magazynu
+    </button>
+    <button class="io-btn" onclick="openRaportyHub()" style="margin-bottom:14px;width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border)">
+      <span class="io-icon">📊</span> Raporty
+    </button>
   </div>
 
-  <div style="display:flex;gap:8px;margin-bottom:14px">
-    <button class="filter-btn active" data-mfilter="all" onclick="setMagazynFilter('all',this)">Wszystkie</button>
-    <button class="filter-btn" data-mfilter="low" onclick="setMagazynFilter('low',this)">⚠️ Mało na stanie</button>
-  </div>
+  <!-- Widok folderu „Wszystkie części" -->
+  <div id="magazynAllView" style="display:none">
+    <button class="back-btn" onclick="setMagazynView('hub')">← Magazyn</button>
+    <div style="font-size:18px;font-weight:800;margin:4px 0 12px">📂 Wszystkie części</div>
 
-  <div id="magazynList"></div>
+    <div class="search-wrap" style="margin-bottom:12px">
+      <input class="search-input" id="magazynSearch" type="text" placeholder="🔍 Szukaj po numerze lub nazwie..." oninput="renderMagazyn()">
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="filter-btn active" data-mfilter="all" onclick="setMagazynFilter('all',this)">Wszystkie</button>
+      <button class="filter-btn" data-mfilter="low" onclick="setMagazynFilter('low',this)">⚠️ Mało na stanie</button>
+    </div>
+
+    <div id="magazynList"></div>
+  </div>
 </div>
 
 <!-- ══ SEKCJA: USTAWIENIA ══ -->
@@ -1644,7 +1650,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-115 (zamówienie przy braku części, edycja historii części, mapa 7 km z kolorami i dymkami)
+    Wersja: 2026-07-12-116 (Magazyn w folderach: Wszystkie części i Do zamówienia)
   </div>
 </div>
 
@@ -3026,6 +3032,12 @@ function initBackButton() {
       return;
     }
 
+    const magSec = document.getElementById('sec-magazyn');
+    if (magSec && magSec.classList.contains('active') && magazynView === 'all') {
+      setMagazynView('hub');
+      return;
+    }
+
     if (tabHistory.length > 1) {
       tabHistory.pop();
       const prevTab = tabHistory[tabHistory.length - 1];
@@ -3066,7 +3078,7 @@ function showTab(tab) {
   if (tab === 'ustawienia') { renderStats(); loadNotifSettings(); updatePinToggleUI(); loadGroupingRadiusUI(); loadCompanyInfoUI(); renderRecommendationsList(); loadThemeUI(); }
   if (tab === 'klienci') renderClients();
   if (tab === 'zlecenia') renderZlecenia();
-  if (tab === 'magazyn') renderMagazyn();
+  if (tab === 'magazyn') { setMagazynView('hub'); renderMagazyn(); }
 
   if (isNavigatingBack) {
     isNavigatingBack = false;
@@ -6376,7 +6388,7 @@ function openEditPart(id) {
   document.getElementById('partModalTitle').textContent = '📦 ' + p.number;
   document.getElementById('pNumber').value = p.number;
   document.getElementById('pName').value = p.name || '';
-  document.getElementById('pQtyLabel').textContent = `Ile dodać? (aktualny stan: ${p.qty} szt.)`;
+  document.getElementById('pQtyLabel').textContent = `Dodaj do magazynu na stan (obecnie: ${p.qty} szt.)`;
   document.getElementById('pQty').value = '';
   document.getElementById('pQty').placeholder = 'np. 5 (albo -2 żeby odjąć)';
   updateQtyPreview();
@@ -6562,6 +6574,18 @@ async function generateMagazynReport() {
   if (ok) showToast(`✅ Raport gotowy! Łączna wartość: ${totalValue.toFixed(2)} zł`);
 }
 
+let magazynView = 'hub';
+function setMagazynView(v) {
+  magazynView = v;
+  const hub = document.getElementById('magazynHub');
+  const all = document.getElementById('magazynAllView');
+  if (hub) hub.style.display = v === 'hub' ? '' : 'none';
+  if (all) all.style.display = v === 'all' ? '' : 'none';
+  // foldery są też widoczne w widoku głównym (magazynSummary jest w hubie)
+  window.scrollTo(0, 0);
+  renderMagazyn();
+}
+
 function renderMagazyn() {
   const query = (document.getElementById('magazynSearch')?.value || '').toLowerCase();
   const queryNorm = normalizeForSearch(query);
@@ -6569,11 +6593,16 @@ function renderMagazyn() {
   if (magazynFilter === 'low') filtered = filtered.filter(p => p.qty <= (p.minStock || 0));
   filtered.sort((a, b) => a.number.localeCompare(b.number));
 
-  const lowCount = magazyn.filter(p => p.qty <= (p.minStock || 0)).length;
-  document.getElementById('magazynSummary').innerHTML = `
-    <div class="zl-sum-card"><div class="zl-sum-num" style="color:var(--accent)">${magazyn.length}</div><div class="zl-sum-label">Części w magazynie</div></div>
-    <div class="zl-sum-card" style="border:1.5px solid ${lowCount ? 'var(--red)' : 'var(--border)'}"><div class="zl-sum-num" style="color:${lowCount ? 'var(--red)' : 'var(--muted)'}">${lowCount}</div><div class="zl-sum-label">Mało na stanie</div></div>
-  `;
+  const orderCount = magazyn.filter(needsReorder).length;
+  const folderTile = (icon, title, count, onclick, accent) => `
+    <div onclick="${onclick}" style="cursor:pointer;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1.5px solid ${accent};border-radius:18px;padding:22px 12px 18px;text-align:center;position:relative">
+      <div style="font-size:52px;line-height:1">${icon}</div>
+      <div style="font-weight:800;font-size:16px;margin-top:10px">${title}</div>
+      <div style="display:inline-block;margin-top:8px;background:${accent};color:#fff;border-radius:20px;padding:3px 14px;font-weight:800;font-size:14px">${count}</div>
+    </div>`;
+  document.getElementById('magazynSummary').innerHTML =
+    folderTile('📁', 'Wszystkie części', magazyn.length, "setMagazynView('all')", 'var(--accent)') +
+    folderTile('📁', 'Do zamówienia', orderCount, 'openReorderModal()', orderCount ? 'var(--red)' : 'var(--muted)');
 
   const el = document.getElementById('magazynList');
   if (!filtered.length) {
