@@ -1211,7 +1211,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <button class="bn-item active" data-tab="pulpit" onclick="showTab('pulpit')">
     <span class="bn-icon">🏠</span><span class="bn-label">Pulpit</span>
   </button>
-  <button class="bn-item" data-tab="klienci" onclick="showTab('klienci')">
+  <button class="bn-item" data-tab="klienci" onclick="showTab('klienci');setClientView('hub')">
     <span class="bn-icon">👥</span><span class="bn-label">Klienci</span>
   </button>
   <button class="bn-item" data-tab="kalendarz" onclick="showTab('kalendarz')" style="display:none">
@@ -1283,11 +1283,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <span class="search-icon">🔍</span>
     <input class="search-input" id="searchInput" placeholder="Szukaj klienta, adresu, kotła..." oninput="renderClients()">
   </div>
-  <div class="filters">
-    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">Wszyscy</button>
-    <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue',this)">⚠ Przeterminowani</button>
-    <button class="filter-btn" data-filter="soon" onclick="setFilter('soon',this)">🕐 Wkrótce</button>
-    <button class="filter-btn" data-filter="ok" onclick="setFilter('ok',this)">✓ OK</button>
+  <!-- Widok główny: foldery -->
+  <div id="clientFolders" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"></div>
+  <!-- Widok folderu -->
+  <div id="clientFolderHead" style="display:none">
+    <button class="back-btn" onclick="setClientView('hub')">← Klienci</button>
+    <div style="font-size:18px;font-weight:800;margin:4px 0 12px" id="clientFolderTitle"></div>
   </div>
   <div id="overdueRangeBox" style="display:none;background:var(--surface2);border-radius:10px;padding:10px 12px;margin:0 0 10px">
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Termin serwisu w zakresie dat:</div>
@@ -1299,7 +1300,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
     <button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="generateOverduePdf()">📄 Generuj PDF (<span id="overduePdfCount">0</span>)</button>
   </div>
-  <div class="client-list" id="clientList"></div>
+  <div class="client-list" id="clientList" style="display:none"></div>
 </div>
 
 <!-- ══ SEKCJA: SZCZEGÓŁY KLIENTA ══ -->
@@ -1650,7 +1651,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-117 (protokół w historii klienta, podpis, czytelniejszy wygląd PDF)
+    Wersja: 2026-07-12-118 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -2119,8 +2120,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal">
   <div class="modal-handle"></div>
   <div class="modal-title">📍 Grupy klientów wg lokalizacji</div>
-  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Klienci pogrupowani wg bliskości adresu (promień z Ustawień). To tylko podpowiedź — sam decydujesz, w jakiej kolejności i którego dnia ich odwiedzić.</div>
-  <div id="locationMapContainer" style="height:280px;border-radius:10px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border)"></div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Promień grupowania:</div>
+  <div id="locGroupsRadius" style="margin-bottom:12px"></div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Klienci pogrupowani wg bliskości adresu. To tylko podpowiedź — sam decydujesz, w jakiej kolejności i którego dnia ich odwiedzić.</div>
+  <div id="locationMapContainer" style="height:250px;border-radius:10px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);position:sticky;top:0;z-index:5;background:var(--surface2);box-shadow:0 6px 10px -6px rgba(0,0,0,.6)"></div>
   <div id="locationGroupsList"></div>
   <button class="btn btn-secondary" style="margin-top:14px" onclick="closeModal('modalLocationGroups')">Zamknij</button>
 </div>
@@ -2151,8 +2154,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal">
   <div class="modal-handle"></div>
   <div class="modal-title" id="cmTitle">🗺 Klienci w okolicy</div>
-  <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Inni klienci w promieniu 7 km. 🟠 przeterminowany · 🟢 przegląd wykonany w ostatnich 3 miesiącach · 🔵 pozostali. Dotknij kropki, żeby zobaczyć dane klienta.</div>
-  <div id="cmMapContainer" style="height:300px;border-radius:10px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border)"></div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Promień:</div>
+  <div id="cmRadius" style="margin-bottom:10px"></div>
+  <div id="cmLegend" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+  <div id="cmMapContainer" style="height:260px;border-radius:10px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);position:sticky;top:0;z-index:5;background:var(--surface2);box-shadow:0 6px 10px -6px rgba(0,0,0,.6)"></div>
   <div id="cmList"></div>
   <button class="btn btn-secondary" style="margin-top:14px" onclick="closeModal('modalClientMap')">Zamknij</button>
 </div>
@@ -3032,6 +3037,12 @@ function initBackButton() {
       return;
     }
 
+    const cliSec = document.getElementById('sec-klienci');
+    if (cliSec && cliSec.classList.contains('active') && clientView === 'list') {
+      setClientView('hub');
+      return;
+    }
+
     const magSec = document.getElementById('sec-magazyn');
     if (magSec && magSec.classList.contains('active') && magazynView === 'all') {
       setMagazynView('hub');
@@ -3373,8 +3384,7 @@ function initAppLock() {
 
 function goToOverdueClients() {
   showTab('klienci');
-  const btn = document.querySelector('.filter-btn[data-filter="overdue"]');
-  if (btn) setFilter('overdue', btn);
+  setFilter('overdue');
 }
 
 function renderPulpit() {
@@ -3438,12 +3448,21 @@ function renderPulpit() {
   }).join('');
 }
 
-function setFilter(f, btn) {
+let clientView = 'hub';
+const CLIENT_FOLDER_TITLES = { all: '📂 Wszyscy klienci', overdue: '📂 Przeterminowani', soon: '📂 Wkrótce', ok: '📂 OK' };
+
+// Otwiera folder klientów (np. z kafelka na Pulpicie albo z widoku głównego)
+function setFilter(f) {
   currentFilter = f;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const box = document.getElementById('overdueRangeBox');
-  if (box) box.style.display = f === 'overdue' ? 'block' : 'none';
+  clientView = 'list';
+  window.scrollTo(0, 0);
+  renderClients();
+}
+
+function setClientView(v) {
+  clientView = v;
+  if (v === 'hub') currentFilter = 'all';
+  window.scrollTo(0, 0);
   renderClients();
 }
 
@@ -3595,6 +3614,7 @@ function clientDueDate(c) {
 
 function getFilteredClients() {
   const q = document.getElementById('searchInput').value.toLowerCase();
+  const filt = clientView === 'hub' ? 'all' : currentFilter; // w widoku głównym wyszukiwanie przeszukuje wszystkich
   let list = clients.filter(c => {
     const match = (c.name||'').toLowerCase().includes(q) ||
       (c.street||'').toLowerCase().includes(q) ||
@@ -3602,9 +3622,9 @@ function getFilteredClients() {
       (c.boilerModel||'').toLowerCase().includes(q) ||
       (c.phone||'').includes(q);
     if (!match) return false;
-    if (currentFilter === 'all') return true;
-    if (getStatus(c) !== currentFilter) return false;
-    if (currentFilter === 'overdue') {
+    if (filt === 'all') return true;
+    if (getStatus(c) !== filt) return false;
+    if (filt === 'overdue') {
       const from = document.getElementById('overdueFrom').value;
       const to = document.getElementById('overdueTo').value;
       if (from || to) {
@@ -3625,6 +3645,27 @@ function getFilteredClients() {
 }
 
 function renderClients() {
+  const query = document.getElementById('searchInput').value.trim();
+  const showFolders = clientView === 'hub' && !query;
+  const counts = { all: clients.length, overdue: 0, soon: 0, ok: 0 };
+  clients.forEach(c => { const st = getStatus(c); if (counts[st] !== undefined) counts[st]++; });
+  const folders = document.getElementById('clientFolders');
+  folders.style.display = showFolders ? 'grid' : 'none';
+  if (showFolders) {
+    folders.innerHTML =
+      folderTile('📁', 'Wszyscy klienci', counts.all, "setFilter('all')", 'var(--accent)', true) +
+      folderTile('📁', 'Przeterminowani', counts.overdue, "setFilter('overdue')", counts.overdue ? 'var(--red)' : 'var(--muted)', true) +
+      folderTile('📁', 'Wkrótce', counts.soon, "setFilter('soon')", 'var(--amber)', true) +
+      folderTile('📁', 'OK', counts.ok, "setFilter('ok')", 'var(--green)', true) +
+      `<div onclick="showLocationGroups()" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1.5px solid var(--blue);border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:15px"><span style="font-size:22px;vertical-align:middle">🗺</span> Mapa klientów</div>`;
+  }
+  const inFolder = clientView === 'list';
+  document.getElementById('clientFolderHead').style.display = inFolder ? '' : 'none';
+  if (inFolder) document.getElementById('clientFolderTitle').textContent = CLIENT_FOLDER_TITLES[currentFilter] || '';
+  document.getElementById('clientList').style.display = showFolders ? 'none' : '';
+  document.getElementById('overdueRangeBox').style.display = (inFolder && currentFilter === 'overdue') ? 'block' : 'none';
+  if (showFolders) return;
+
   const list = getFilteredClients();
   const pdfCnt = document.getElementById('overduePdfCount');
   if (pdfCnt) pdfCnt.textContent = list.length;
@@ -6644,6 +6685,18 @@ async function generateMagazynReport() {
   if (ok) showToast(`✅ Raport gotowy! Łączna wartość: ${totalValue.toFixed(2)} zł`);
 }
 
+// Kafelek-folder (Magazyn, Klienci)
+function folderTile(icon, title, count, onclick, accent, compact) {
+  // compact = o połowę mniejszy kafelek (np. w zakładce Klienci)
+  const k = compact ? 0.5 : 1;
+  return `
+    <div onclick="${onclick}" style="cursor:pointer;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1.5px solid ${accent};border-radius:${Math.round(18 * k)}px;padding:${Math.round(22 * k)}px ${Math.round(12 * k)}px ${Math.round(18 * k)}px;text-align:center;position:relative">
+      <div style="font-size:${Math.round(52 * k)}px;line-height:1">${icon}</div>
+      <div style="font-weight:800;font-size:${compact ? 14 : 16}px;margin-top:${Math.round(10 * k)}px">${title}</div>
+      <div style="display:inline-block;margin-top:${Math.round(8 * k)}px;background:${accent};color:#fff;border-radius:20px;padding:${compact ? '2px 10px' : '3px 14px'};font-weight:800;font-size:${compact ? 12 : 14}px">${count}</div>
+    </div>`;
+}
+
 let magazynView = 'hub';
 function setMagazynView(v) {
   magazynView = v;
@@ -6664,12 +6717,6 @@ function renderMagazyn() {
   filtered.sort((a, b) => a.number.localeCompare(b.number));
 
   const orderCount = magazyn.filter(needsReorder).length;
-  const folderTile = (icon, title, count, onclick, accent) => `
-    <div onclick="${onclick}" style="cursor:pointer;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1.5px solid ${accent};border-radius:18px;padding:22px 12px 18px;text-align:center;position:relative">
-      <div style="font-size:52px;line-height:1">${icon}</div>
-      <div style="font-weight:800;font-size:16px;margin-top:10px">${title}</div>
-      <div style="display:inline-block;margin-top:8px;background:${accent};color:#fff;border-radius:20px;padding:3px 14px;font-weight:800;font-size:14px">${count}</div>
-    </div>`;
   document.getElementById('magazynSummary').innerHTML =
     folderTile('📁', 'Wszystkie części', magazyn.length, "setMagazynView('all')", 'var(--accent)') +
     folderTile('📁', 'Do zamówienia', orderCount, 'openReorderModal()', orderCount ? 'var(--red)' : 'var(--muted)');
@@ -6769,10 +6816,22 @@ function toggleTypeOther(selectId, wrapId) {
 // ══════════════════════════════════════════════════
 // GRUPOWANIE KLIENTÓW WG LOKALIZACJI
 // ══════════════════════════════════════════════════
+const RADIUS_OPTIONS = [3, 5, 7, 10, 15, 20];
+function radiusChipsHtml(current, fn) {
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap">` + RADIUS_OPTIONS.map(km =>
+    `<button class="filter-btn ${km === current ? 'active' : ''}" onclick="${fn}(${km})" style="flex:1;min-width:48px;text-align:center;padding:8px 0">${km} km</button>`
+  ).join('') + `</div>`;
+}
+
 function setGroupingRadius(km) {
   localStorage.setItem('grouping_radius_km', String(km));
-  ['5','10','20'].forEach(v => document.getElementById('radiusBtn' + v).classList.toggle('active', parseInt(v) === km));
-  showToast(`Promień grupowania: ${km} km`);
+  ['5','10','20'].forEach(v => { const b = document.getElementById('radiusBtn' + v); if (b) b.classList.toggle('active', parseInt(v) === km); });
+  const modal = document.getElementById('modalLocationGroups');
+  if (modal && modal.classList.contains('open')) {
+    showLocationGroups(); // przelicz grupy dla nowego promienia
+  } else {
+    showToast(`Promień grupowania: ${km} km`);
+  }
 }
 
 function getRecommendations() {
@@ -6963,12 +7022,22 @@ async function computeLocationGroups(onProgress) {
 }
 
 // ── Mapa klienta: inni klienci w promieniu 7 km ──
-const NEARBY_KM = 7;
+let NEARBY_KM = parseInt(localStorage.getItem('client_map_radius_km') || '7') || 7;
 let clientMapInstance = null;
+let currentClientMapId = null;
+
+function setNearbyRadius(km) {
+  NEARBY_KM = km;
+  localStorage.setItem('client_map_radius_km', String(km));
+  if (currentClientMapId) openClientMap(currentClientMapId);
+}
 
 async function openClientMap(id) {
   const c = clients.find(x => x.id === id);
   if (!c) return;
+  currentClientMapId = id;
+  document.getElementById('cmRadius').innerHTML = radiusChipsHtml(NEARBY_KM, 'setNearbyRadius');
+  document.getElementById('cmLegend').textContent = `Inni klienci w promieniu ${NEARBY_KM} km. 🟠 przeterminowany · 🟢 przegląd wykonany w ostatnich 3 miesiącach · 🔵 pozostali. Dotknij kropki, żeby zobaczyć dane klienta.`;
   const name = c.clientType === 'firma' && c.companyName ? c.companyName : c.name;
   document.getElementById('cmTitle').textContent = `🗺 ${name} - okolica ${NEARBY_KM} km`;
   const listEl = document.getElementById('cmList');
@@ -7506,6 +7575,7 @@ function removeFromScheduleList(id) {
 
 async function showLocationGroups() {
   openModal('modalLocationGroups');
+  document.getElementById('locGroupsRadius').innerHTML = radiusChipsHtml(parseInt(localStorage.getItem('grouping_radius_km') || '10'), 'setGroupingRadius');
   const listEl = document.getElementById('locationGroupsList');
   listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">🔍 Wyszukiwanie adresów na mapie...</div>';
 
