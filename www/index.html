@@ -1651,7 +1651,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-118 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-119 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1825,7 +1825,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal-overlay" id="modalService">
 <div class="modal">
   <div class="modal-handle"></div>
-  <div class="modal-title">Dodaj wpis serwisowy</div>
+  <div class="modal-title" id="serviceModalTitle">Dodaj wizytę serwisową</div>
 
   <div class="form-group">
     <label class="form-label">Klient *</label>
@@ -1927,7 +1927,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px">
-    <button class="btn btn-primary" onclick="saveService()">💾 Zapisz serwis</button>
+    <button class="btn btn-primary" id="saveServiceBtn" onclick="saveService()">💾 Zapisz wizytę</button>
     <button class="btn btn-secondary" onclick="closeModal('modalService');showTab('termin')">🔙 Powrót do Terminarza</button>
     <button class="btn btn-secondary" onclick="closeModal('modalService')">Anuluj</button>
   </div>
@@ -3744,7 +3744,7 @@ function showDetail(id) {
       ${(c.street || c.city) ? `<button class="action-btn" style="border-color:var(--blue)44;color:var(--blue);background:var(--blue)11" onclick="navigateToClient('${c.id}')">🧭 Nawiguj</button>` : ''}
       ${(c.street || c.city) ? `<button class="action-btn" style="border-color:var(--amber)44;color:var(--amber);background:var(--amber)11" onclick="openClientMap('${c.id}')">🗺 Mapa</button>` : ''}
       <button class="action-btn edit" onclick="openEditClient('${c.id}')">✏️ Edytuj</button>
-      <button class="action-btn service" onclick="openAddService('${c.id}')">🔧 Serwis</button>
+      <button class="action-btn service" onclick="openAddService('${c.id}')">🔧 Wizyta serwisowa</button>
       <button class="action-btn" style="border-color:var(--red)44;color:var(--red);background:var(--red)11" onclick="deleteClientConfirm('${c.id}')">🗑 Usuń</button>
     </div>
 
@@ -3790,7 +3790,7 @@ function showDetail(id) {
             </div>
             <span style="color:var(--blue);font-size:18px">›</span>
           </div>` : ''}
-        </div>`).join('') : '<div class="empty"><div class="empty-icon">🔧</div><div class="empty-title">Brak historii</div><div class="empty-desc">Dodaj pierwszy wpis serwisowy</div></div>'}
+        </div>`).join('') : '<div class="empty"><div class="empty-icon">🔧</div><div class="empty-title">Brak historii</div><div class="empty-desc">Dodaj pierwszą wizytę serwisową</div></div>'}
     </div>
   `;
 
@@ -3990,6 +3990,7 @@ function openAddService(id) {
   // Usuń przyciski Zaktualizuj/Usuń pozostałe po ewentualnej wcześniejszej edycji
   const oldEditBtns = document.querySelector('#modalService #editServiceBtns');
   if (oldEditBtns) oldEditBtns.remove();
+  setServiceModalMode(false);
 
   document.getElementById('sDate').value = localDateStr(new Date());
   document.getElementById('sType').value = 'konserwacja';
@@ -4076,7 +4077,7 @@ function saveService() {
   currentPhotoData = null;
   removePhoto();
   closeModal('modalService');
-  showToast('✅ Serwis zapisany!');
+  showToast('✅ Wizyta zapisana!');
   offerRemoveFromScheduleAfterService(currentClientId);
   showDetail(currentClientId);
 }
@@ -5691,7 +5692,7 @@ async function confirmGenerateProtocol() {
       let pw = photoImg.naturalWidth, ph = photoImg.naturalHeight;
       const scale = Math.min(maxW / pw, maxH / ph, 1);
       pw = Math.round(pw * scale); ph = Math.round(ph * scale);
-      innerY = card('ZDJĘCIE Z SERWISU', ph + 30);
+      innerY = card('ZDJĘCIE Z WIZYTY SERWISOWEJ', 58 + ph + 20);
       roundRect(PAD + 10, innerY, pw, ph, 8);
       ctx.save();
       roundRect(PAD + 10, innerY, pw, ph, 8);
@@ -5704,36 +5705,46 @@ async function confirmGenerateProtocol() {
     }
   }
 
-  // Zdjęcia usterek do naprawy przez klienta (siatka 2x2)
+  // Zdjęcia usterek do naprawy przez klienta (siatka 2 kolumny, bez przycinania)
   if (s.issuePhotos && s.issuePhotos.length) {
     const cols = 2;
     const cellW = (W - 2 * PAD - 20 - 10) / cols;
-    const cellH = 160;
-    const rows = Math.ceil(s.issuePhotos.length / cols);
-    const gridH = 30 + rows * (cellH + 10);
-    innerY = card('ZDJĘCIA USTEREK DO NAPRAWY PRZEZ KLIENTA', gridH, GREEN);
+    const maxH = 380;
     const photoImgs = await Promise.all(s.issuePhotos.map(p => new Promise(resolve => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
       img.src = p;
     })));
-    photoImgs.forEach((img, idx) => {
-      if (!img) return;
-      const col = idx % cols, row = Math.floor(idx / cols);
-      const cx = PAD + 10 + col * (cellW + 10);
-      const cy = innerY + row * (cellH + 10);
-      roundRect(cx, cy, cellW, cellH, 8);
-      ctx.save();
-      ctx.clip();
-      const scale = Math.max(cellW / img.naturalWidth, cellH / img.naturalHeight);
-      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-      ctx.drawImage(img, cx + (cellW - dw) / 2, cy + (cellH - dh) / 2, dw, dh);
-      ctx.restore();
-      ctx.strokeStyle = BORDER;
-      roundRect(cx, cy, cellW, cellH, 8);
-      ctx.stroke();
+    const items = photoImgs.filter(i => i && i.naturalWidth).map(img => {
+      const sc = Math.min(cellW / img.naturalWidth, maxH / img.naturalHeight);
+      return { img, w: img.naturalWidth * sc, h: img.naturalHeight * sc };
     });
+    if (items.length) {
+      const rowsArr = [];
+      for (let i = 0; i < items.length; i += cols) {
+        const r = items.slice(i, i + cols);
+        rowsArr.push({ items: r, h: Math.max(...r.map(x => x.h)) });
+      }
+      const gridH = 58 + rowsArr.reduce((a, r) => a + r.h + 10, 0) + 14;
+      innerY = card('ZDJĘCIA USTEREK DO NAPRAWY PRZEZ KLIENTA', gridH, GREEN);
+      let cy = innerY;
+      rowsArr.forEach(r => {
+        r.items.forEach((it, ci) => {
+          const cx = PAD + 10 + ci * (cellW + 10) + (cellW - it.w) / 2;
+          ctx.save();
+          roundRect(cx, cy, it.w, it.h, 8);
+          ctx.clip();
+          ctx.drawImage(it.img, cx, cy, it.w, it.h);
+          ctx.restore();
+          ctx.strokeStyle = BORDER;
+          ctx.lineWidth = 1.5;
+          roundRect(cx, cy, it.w, it.h, 8);
+          ctx.stroke();
+        });
+        cy += r.h + 10;
+      });
+    }
   }
 
   // Podpis
@@ -5847,6 +5858,16 @@ async function saveProtocolCopyLocally(fileName, base64) {
   }
 }
 
+function setServiceModalMode(edit, clientId, serviceId) {
+  const t = document.getElementById('serviceModalTitle');
+  const b = document.getElementById('saveServiceBtn');
+  if (t) t.textContent = edit ? 'Edycja wizyty serwisowej' : 'Dodaj wizytę serwisową';
+  if (b) {
+    b.textContent = edit ? '💾 Aktualizuj' : '💾 Zapisz wizytę';
+    b.onclick = edit ? () => updateService(clientId, serviceId) : () => saveService();
+  }
+}
+
 function editService(clientId, serviceId) {
   currentClientId = clientId;
   const c = clients.find(x => x.id === clientId);
@@ -5889,10 +5910,10 @@ function editService(clientId, serviceId) {
     modalCard.appendChild(editBtnsDiv);
   }
   editBtnsDiv.innerHTML = `
-    <button class="io-btn" style="flex:1;background:var(--green)" onclick="updateService('${clientId}','${serviceId}')">💾 Zaktualizuj</button>
     <button class="io-btn" style="flex:1;background:var(--red)" onclick="deleteService('${clientId}','${serviceId}')">🗑 Usuń</button>
   `;
   
+  setServiceModalMode(true, clientId, serviceId);
   openModal('modalService');
 }
 
@@ -5944,7 +5965,7 @@ function updateService(clientId, serviceId) {
   const editBtnsDiv = document.getElementById('modalService')?.querySelector('#editServiceBtns');
   if (editBtnsDiv) editBtnsDiv.remove();
   closeModal('modalService');
-  showToast('✅ Serwis zaktualizowany!');
+  showToast('✅ Wizyta zaktualizowana!');
   showDetail(clientId);
 }
 
@@ -5985,7 +6006,7 @@ function deleteService(clientId, serviceId) {
   if (editBtnsDiv) editBtnsDiv.remove();
   
   closeModal('modalService');
-  showToast('✅ Serwis usunięty!');
+  showToast('✅ Wizyta usunięta!');
   showDetail(clientId);
   renderCalendar();
 }
@@ -6186,6 +6207,7 @@ function openAddServiceFromCalendar() {
   currentClientId = null;
   const oldEditBtns = document.querySelector('#modalService #editServiceBtns');
   if (oldEditBtns) oldEditBtns.remove();
+  setServiceModalMode(false);
   document.getElementById('sDate').value = localDateStr(new Date());
   document.getElementById('sType').value = 'konserwacja';
   document.getElementById('sTypeOther').value = '';
