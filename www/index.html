@@ -1416,6 +1416,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="section" id="sec-magazyn">
   <!-- Widok główny: foldery -->
   <div id="magazynHub">
+    <input class="search-input" id="magazynHubSearch" type="text" placeholder="🔍 Szukaj części (numer lub nazwa)..." oninput="magazynHubSearch(this.value)" style="padding:15px 16px;font-size:17px;font-weight:600;border:1.5px solid var(--blue);border-radius:14px;margin-bottom:14px">
     <div id="magazynSummary" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px"></div>
 
     <button class="io-btn" onclick="openAddPart()" style="margin-bottom:10px;width:100%;background:var(--green)">
@@ -1651,7 +1652,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-120 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-121 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -2345,7 +2346,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="modal-title">📋 Protokół Buderus (oryginalny druk)</div>
   <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Dane są wstawione z karty klienta i wizyty. Popraw, zaznacz co trzeba i zrób PDF na oryginalnym druku.</div>
 
-  <div class="form-label" style="font-weight:700;margin-top:4px">Urządzenie</div>
+  <div class="form-label" style="font-weight:700;margin-top:4px">Nr dokumentu (data wystawienia + nr kolejny)</div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:14px">
+    <input class="form-input" id="bdDocDate" type="date">
+    <input class="form-input" id="bdDocNr" placeholder="Nr kolejny" inputmode="numeric" maxlength="4">
+  </div>
+
+  <div class="form-label" style="font-weight:700">Urządzenie</div>
   <input class="form-input" id="bdNazwa" placeholder="Nazwa urządzenia" style="margin-bottom:8px">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
     <input class="form-input" id="bdFabryka" placeholder="Fabryka" inputmode="numeric" maxlength="4">
@@ -6799,8 +6806,21 @@ function folderTile(icon, title, count, onclick, accent, compact) {
 }
 
 let magazynView = 'hub';
+function magazynHubSearch(val) {
+  const ms = document.getElementById('magazynSearch');
+  if (ms) ms.value = val;
+  if (!val.trim()) { renderMagazyn(); return; }
+  setMagazynView('all');
+  if (ms) { ms.focus(); try { ms.setSelectionRange(val.length, val.length); } catch (e) {} }
+}
+
 function setMagazynView(v) {
   magazynView = v;
+  if (v === 'hub') {
+    const ms = document.getElementById('magazynSearch'), hs = document.getElementById('magazynHubSearch');
+    if (ms) ms.value = '';
+    if (hs) hs.value = '';
+  }
   const hub = document.getElementById('magazynHub');
   const all = document.getElementById('magazynAllView');
   if (hub) hub.style.display = v === 'hub' ? '' : 'none';
@@ -8578,6 +8598,12 @@ const BD_PART_ROWS = [1015, 1061, 1108, 1155];
 
 function bdEsc(v) { return String(v == null ? '' : v).replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
 function bdNum(v) { const n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function bdNextSeq(dateStr) {
+  try { const o = JSON.parse(localStorage.getItem('bd_seq') || '{}'); return o.date === dateStr ? (o.n || 0) + 1 : 1; } catch (e) { return 1; }
+}
+function bdSaveSeq(dateStr, nr) {
+  try { localStorage.setItem('bd_seq', JSON.stringify({ date: dateStr, n: parseInt(nr, 10) || 1 })); } catch (e) {}
+}
 function bdMoney(n) { return n.toFixed(2).replace('.', ','); }
 function bdSum() {
   const el = document.getElementById('bdSuma');
@@ -8600,6 +8626,7 @@ function openBuderusForm(clientId, serviceId) {
     nazwa: c.boilerModel || '', fabryka: c.boilerFabryka || '', fd: c.boilerFD || '',
     serial: c.boilerSerial || '', kat: c.boilerKatalogowy || '',
     dataSprz: '', dataUruch: '',
+    docDate: localDateStr(new Date()), docNr: String(bdNextSeq(localDateStr(new Date()))),
     imie: (c.clientType === 'firma' && c.companyName) ? c.companyName : (c.name || ''),
     kod: c.zip || '', miasto: c.city || '', ulica: c.street || '', email: c.email || '', tel: phoneDigits,
     zgloszenie: '',
@@ -8616,6 +8643,7 @@ function openBuderusForm(clientId, serviceId) {
     podpis: true, pieczatka: false,
   };
   v('bdNazwa', d.nazwa); v('bdFabryka', d.fabryka); v('bdFD', d.fd); v('bdSerial', d.serial); v('bdKat', d.kat);
+  v('bdDocDate', d.docDate || localDateStr(new Date())); v('bdDocNr', d.docNr || String(bdNextSeq(d.docDate || localDateStr(new Date()))));
   v('bdDataSprz', d.dataSprz); v('bdDataUruch', d.dataUruch);
   v('bdImie', d.imie); v('bdKod', d.kod); v('bdMiasto', d.miasto); v('bdUlica', d.ulica); v('bdEmail', d.email); v('bdTel', d.tel);
   v('bdZgloszenie', d.zgloszenie); v('bdOpis', d.opis);
@@ -8660,6 +8688,7 @@ function bdCollect() {
   const spr = document.querySelector('input[name=bdSpr]:checked');
   return {
     nazwa: g('bdNazwa'), fabryka: g('bdFabryka'), fd: g('bdFD'), serial: g('bdSerial'), kat: g('bdKat'),
+    docDate: g('bdDocDate'), docNr: g('bdDocNr'),
     dataSprz: g('bdDataSprz'), dataUruch: g('bdDataUruch'),
     imie: g('bdImie'), kod: g('bdKod'), miasto: g('bdMiasto'), ulica: g('bdUlica'), email: g('bdEmail'), tel: g('bdTel'),
     zgloszenie: g('bdZgloszenie'), opis: document.getElementById('bdOpis').value.trim(),
@@ -8724,6 +8753,15 @@ async function renderBuderusCanvas(d, signatureDataUrl) {
   };
   const dateDigits = s => (/^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.replace(/-/g, '') : '');
 
+  // Nr dokumentu: rok (2) mies. (2) dzień (2) nr kolejny (4)
+  const dd = dateDigits(d.docDate);
+  if (dd) {
+    const nr = String(d.docNr || '').replace(/\D/g, '').padStart(4, '0').slice(-4);
+    const dt = dd.slice(2) + nr; // RRMMDD + NNNN
+    ctx.font = F(24, false); ctx.textAlign = 'center';
+    const tk = [913, 939, 966, 992, 1019, 1045, 1072, 1098, 1125, 1151, 1178];
+    for (let i = 0; i < 10; i++) ctx.fillText(dt[i], (tk[i] + tk[i + 1]) / 2, 82);
+  }
   // Urządzenie
   comb([76, 106, 136, 166, 193], 262, d.fabryka);
   comb([222, 251, 281, 310], 262, d.fd);
@@ -8857,6 +8895,7 @@ async function buderusGenerate() {
   const { c, s } = ctx;
   const d = bdCollect();
   s.buderus = d;
+  if (d.docDate) bdSaveSeq(d.docDate, d.docNr);
   const sig = bdSigData();
   s.buderusSignature = sig;
   save();
