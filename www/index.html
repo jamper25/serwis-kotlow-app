@@ -165,6 +165,58 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-hei
 .client-card.overdue::before{background:var(--red)}
 .client-card.soon::before{background:var(--amber)}
 .client-card.ok::before{background:var(--green)}
+.client-card{padding-left:22px}
+.client-card.cs-overdue::before{background:#f97316;width:7px}
+.client-card.cs-done::before{background:#22a064;width:7px}
+.client-card.cs-other::before{background:#3b82f6;width:7px}
+.cs-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 10px 2px}
+.cs-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.today-card{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:14px;margin-bottom:12px}
+.today-head{font-size:13px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.today-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.today-row:first-of-type{border-top:none}
+.today-time{font-family:var(--mono);font-size:20px;font-weight:800;min-width:58px}
+.today-name{font-size:16px;font-weight:700}
+.today-addr{font-size:12px;color:var(--muted)}
+.today-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);font-size:20px;cursor:pointer;flex-shrink:0}
+.hbtn-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.hbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;line-height:1.15}
+.hbtn span{font-size:22px}
+.hbtn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.history-list{position:relative;padding-left:24px}
+.history-list::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--border)}
+.history-item{position:relative}
+.history-item::before{content:'';position:absolute;left:-23px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+.history-item.has-proto::before{background:var(--green)}
+.fab.open{transform:rotate(45deg);background:var(--surface2);color:var(--text)}
+.fab-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--accent);color:var(--text);border-radius:30px;padding:12px 18px;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.fab-item span{font-size:20px}
+.wz-chip{flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:11px 8px;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
+.wz-weekhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wk-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px}
+.wk-d{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:8px 0 6px;text-align:center;cursor:pointer;font-family:var(--font);color:var(--text)}
+.wk-d small{display:block;font-size:10px;color:var(--muted);font-weight:700}
+.wk-d b{display:block;font-size:17px;margin:2px 0 3px}
+.wk-d .dots{height:6px;font-size:9px;line-height:6px;color:var(--blue);letter-spacing:1px}
+.wk-d.today{border-color:var(--accent)}
+.wk-d.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.wk-d.sel small,.wk-d.sel .dots{color:#fff}
+.wz-link{width:100%;background:none;border:none;color:var(--muted);font-family:var(--font);font-size:13px;font-weight:700;padding:10px;cursor:pointer;margin-bottom:4px}
+.ag-day{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 8px}
+.ag-day.sel{color:var(--accent)}
+.ag-card{background:var(--surface);border:1px solid var(--border);border-left-width:6px;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.ag-top{display:flex;align-items:center;gap:12px}
+.ag-time{font-family:var(--mono);font-size:19px;font-weight:800;min-width:56px}
+.ag-name{font-size:16px;font-weight:700}
+.ag-addr{font-size:12px;color:var(--muted)}
+.ag-status{font-size:11px;font-weight:700;margin-top:3px}
+.ag-actions{display:flex;gap:8px;margin-top:10px}
+.ag-actions button{flex:1;white-space:nowrap;padding:0 6px;height:44px;border-radius:11px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:170px;margin:14px 0 6px}
+.chart-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.chart-stack{width:100%;display:flex;flex-direction:column;justify-content:flex-end;border-radius:5px 5px 0 0;overflow:hidden}
+.chart-val{font-size:9px;color:var(--muted);margin-bottom:2px;font-family:var(--mono)}
+.chart-lbl{font-size:10px;color:var(--muted);margin-top:4px}
 .client-card:active{transform:scale(.98)}
 .cc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
 .cc-name{font-size:16px;font-weight:700}
@@ -1235,7 +1287,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="toast" id="toast"></div>
 
 <!-- FAB -->
-<button class="fab" id="fab" onclick="openAddClient()">+</button>
+<div id="fabBackdrop" style="display:none;position:fixed;inset:0;z-index:149;background:rgba(0,0,0,.55)" onclick="toggleFabMenu(false)"></div>
+<div id="fabItems" style="display:none;position:fixed;right:20px;bottom:148px;z-index:151;flex-direction:column;gap:10px;align-items:flex-end">
+  <button class="fab-item" onclick="toggleFabMenu(false);openAddPart()"><span>📦</span> Dodaj część</button>
+  <button class="fab-item" onclick="toggleFabMenu(false);openAddClient()"><span>👤</span> Nowy klient</button>
+  <button class="fab-item" onclick="toggleFabMenu(false);openAppointmentForm(localDateStr(new Date()),'',null)"><span>🔧</span> Nowa wizyta</button>
+</div>
+<button class="fab" id="fab" onclick="toggleFabMenu()">+</button>
 
 <!-- ══ EKRAN BLOKADY (PIN) ══ -->
 <div id="lockScreen" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;padding:24px">
@@ -1255,14 +1313,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <div id="pulpitBackupReminder"></div>
 
-  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px">
+  <div id="pulpitToday"></div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
     <div class="zl-sum-card" style="cursor:pointer" onclick="goToOverdueClients()">
-      <div class="zl-sum-num" style="color:var(--red)" id="pulpitOverdue">0</div>
+      <div class="zl-sum-num" style="color:var(--accent)" id="pulpitOverdue">0</div>
       <div class="zl-sum-label">Przeterminowani</div>
     </div>
     <div class="zl-sum-card" style="cursor:pointer" onclick="showTab('wizyty')">
       <div class="zl-sum-num" style="color:var(--blue)" id="pulpitUpcoming">0</div>
       <div class="zl-sum-label">Wizyty (7 dni)</div>
+    </div>
+    <div class="zl-sum-card" style="cursor:pointer" onclick="openReorderModal()">
+      <div class="zl-sum-num" id="pulpitReorder">0</div>
+      <div class="zl-sum-label">Do zamówienia</div>
     </div>
   </div>
 
@@ -1273,7 +1337,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 
-  <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">Nadchodzące wizyty · 7 dni</div>
+  <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin:18px 0 10px">Kolejne wizyty · 7 dni</div>
   <div id="pulpitUpcomingList"></div>
 </div>
 
@@ -1381,35 +1445,47 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <!-- ══ SEKCJA: WIZYTY (PLANOWANIE) ══ -->
 <div class="section" id="sec-wizyty">
-  <div style="font-size:13px;color:var(--muted);margin-bottom:12px">📞 Klient dzwoni? Zaznacz dzień w kalendarzu albo przewiń siatkę, i kliknij wolną godzinę (8:00–18:00), żeby umówić wizytę.</div>
-
-  <div style="display:flex;gap:8px;margin-bottom:14px">
-    <button class="io-btn" onclick="showLocationGroups()" style="width:50%;background:var(--blue)">
-      <span class="io-icon">📍</span> Grupy wg lokalizacji
-    </button>
-    <button class="io-btn" onclick="openToScheduleModal()" style="width:50%;background:var(--accent)">
-      <span class="io-icon">📌</span> Do umówienia
-    </button>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="wz-chip" onclick="showLocationGroups()" style="border-color:var(--blue);color:var(--blue)">📍 Grupy wg lokalizacji</button>
+    <button class="wz-chip" onclick="openToScheduleModal()" style="border-color:var(--accent);color:var(--accent)">📌 Do umówienia <b id="wizToSchedCount"></b></button>
   </div>
 
-  <div class="cal-header">
-    <button class="cal-nav" onclick="wizCalPrev()">‹</button>
-    <input type="month" class="cal-month" id="wizCalMonthLabel" onchange="jumpToWizMonth(this.value)" style="background:none;border:none;color:inherit;font:inherit;text-align:center;width:auto;max-width:60%">
-    <button class="cal-nav" onclick="wizCalNext()">›</button>
+  <!-- Pasek tygodnia -->
+  <div class="wz-weekhead">
+    <button class="cal-nav" onclick="wizWeekShift(-7)">‹</button>
+    <div style="flex:1;text-align:center"><div id="wizWeekLabel" style="font-weight:800;font-size:16px"></div></div>
+    <button class="wz-chip" style="flex:none;padding:8px 14px" onclick="wizGoToday()">Dziś</button>
+    <button class="cal-nav" onclick="wizWeekShift(7)">›</button>
   </div>
-  <button class="wk-nav-btn" onclick="wizGoToday()" style="width:100%;margin-bottom:10px">📍 Dziś</button>
-  <div class="cal-grid" id="wizCalGrid"></div>
+  <div class="wk-strip" id="wizWeekStrip"></div>
+  <button class="wz-link" id="wizMonthToggle" onclick="wizToggle('wizMonthBox','wizMonthToggle','📆 Cały miesiąc')">📆 Cały miesiąc ▾</button>
 
-  <div style="display:flex;gap:6px;margin-top:12px;margin-bottom:2px;background:var(--surface2);border-radius:12px;padding:4px">
-    <button class="zl-mode-btn active" id="wizGrid3Btn" onclick="setWizGridDays(3)" style="flex:1">3 dni</button>
-    <button class="zl-mode-btn" id="wizGrid7Btn" onclick="setWizGridDays(7)" style="flex:1">7 dni</button>
+  <div id="wizMonthBox" style="display:none">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="wizCalPrev()">‹</button>
+      <input type="month" class="cal-month" id="wizCalMonthLabel" onchange="jumpToWizMonth(this.value)" style="background:none;border:none;color:inherit;font:inherit;text-align:center;width:auto;max-width:60%">
+      <button class="cal-nav" onclick="wizCalNext()">›</button>
+    </div>
+    <div class="cal-grid" id="wizCalGrid"></div>
   </div>
-  <div class="wk-nav-row" style="margin-top:8px">
-    <button class="wk-nav-btn" id="wizGridPrevBtn" onclick="wizGridPrev()">‹</button>
-    <div class="wk-nav-label" id="wizGridRangeLabel"></div>
-    <button class="wk-nav-btn" id="wizGridNextBtn" onclick="wizGridNext()">›</button>
+
+  <!-- Agenda -->
+  <div id="wizAgenda"></div>
+
+  <button class="wz-link" id="wizGridToggle" onclick="wizToggle('wizGridBox','wizGridToggle','🕐 Wybierz godzinę (siatka)')">🕐 Wybierz godzinę (siatka) ▾</button>
+  <div id="wizGridBox" style="display:none">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Kliknij wolną godzinę (8:00–18:00), żeby umówić wizytę. Kafelek można przeciągnąć na inną godzinę.</div>
+    <div style="display:flex;gap:6px;margin-bottom:2px;background:var(--surface2);border-radius:12px;padding:4px">
+      <button class="zl-mode-btn active" id="wizGrid3Btn" onclick="setWizGridDays(3)" style="flex:1">3 dni</button>
+      <button class="zl-mode-btn" id="wizGrid7Btn" onclick="setWizGridDays(7)" style="flex:1">7 dni</button>
+    </div>
+    <div class="wk-nav-row" style="margin-top:8px">
+      <button class="wk-nav-btn" id="wizGridPrevBtn" onclick="wizGridPrev()">‹</button>
+      <div class="wk-nav-label" id="wizGridRangeLabel"></div>
+      <button class="wk-nav-btn" id="wizGridNextBtn" onclick="wizGridNext()">›</button>
+    </div>
+    <div id="wizGrid"></div>
   </div>
-  <div id="wizGrid"></div>
 </div>
 
 <!-- ══ SEKCJA: MAGAZYN CZĘŚCI ══ -->
@@ -1652,7 +1728,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-121 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-122 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -2423,6 +2499,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </div>
 </div>
 
+<!-- ══ MODAL: PRZYCHODY (WYKRES) ══ -->
+<div class="modal-overlay" id="modalPrzychody">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">📈 Przychody — ostatnie 12 miesięcy</div>
+  <div style="display:flex;gap:14px;font-size:12px;color:var(--muted)"><span><i style="display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:2px;margin-right:5px"></i>Usługi</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--blue);border-radius:2px;margin-right:5px"></i>Części</span></div>
+  <div id="przychodyChart"></div>
+  <div id="przychodySum" style="font-size:14px;line-height:1.7;margin:10px 0 14px"></div>
+  <button class="btn btn-secondary" onclick="closeModal('modalPrzychody')">Zamknij</button>
+</div>
+</div>
+
 <!-- ══ MODAL: RAPORTY (HUB) ══ -->
 <div class="modal-overlay" id="modalRaportyHub">
 <div class="modal">
@@ -2435,6 +2523,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </button>
   <button class="io-btn" onclick="closeModal('modalRaportyHub');openMagazynDziennik()" style="margin-bottom:14px;width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border)">
     <span class="io-icon">📖</span> Raport dobowy / tygodniowy (dziennik zdarzeń)
+  </button>
+
+  <button class="io-btn" onclick="closeModal('modalRaportyHub');openPrzychody()" style="margin-bottom:14px;width:100%;background:var(--green)">
+    <span class="io-icon">📈</span> Przychody (wykres miesięczny)
   </button>
 
   <button class="btn btn-secondary" onclick="closeModal('modalRaportyHub')">Zamknij</button>
@@ -3069,6 +3161,15 @@ function mergeServiceHistories(a, b) {
 // ══════════════════════════════════════════════════
 // STATUS KLIENTA
 // ══════════════════════════════════════════════════
+// Kolor klienta (jak na mapie): zielony = przegląd w ostatnich 3 mies., pomarańczowy = przeterminowany, reszta niebieski
+function clientColorKey(o) {
+  if (o.lastService) {
+    const d = (new Date() - new Date(o.lastService)) / 86400000;
+    if (d >= 0 && d <= 92) return 'done';
+  }
+  return getStatus(o) === 'overdue' ? 'overdue' : 'other';
+}
+
 function getStatus(client) {
   const now = new Date();
 
@@ -3152,6 +3253,15 @@ function initBackButton() {
   });
 }
 
+function toggleFabMenu(force) {
+  const items = document.getElementById('fabItems'), bd = document.getElementById('fabBackdrop'), fab = document.getElementById('fab');
+  if (!items) return;
+  const open = typeof force === 'boolean' ? force : items.style.display === 'none';
+  items.style.display = open ? 'flex' : 'none';
+  bd.style.display = open ? '' : 'none';
+  fab.classList.toggle('open', open);
+}
+
 function showTab(tab) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.bn-item').forEach(t => t.classList.remove('active'));
@@ -3166,7 +3276,8 @@ function showTab(tab) {
     if (t.dataset.tab === tab) t.classList.add('active');
   });
   const fab = document.getElementById('fab');
-  if (fab) fab.style.display = (tab === 'klienci') ? 'flex' : 'none';
+  if (fab) fab.style.display = ['pulpit', 'klienci', 'wizyty', 'magazyn'].includes(tab) ? 'flex' : 'none';
+  toggleFabMenu(false);
   window.scrollTo(0, 0);
   if (tab === 'kalendarz') renderCalendar();
   if (tab === 'wizyty') { renderWizCalendar(); renderWizGrid(); }
@@ -3503,7 +3614,28 @@ function renderPulpit() {
   document.getElementById('pulpitToScheduleCard').style.display = tsCount > 0 ? '' : 'none';
   document.getElementById('pulpitToSchedule').textContent = tsCount;
 
+  const reorderN = (typeof magazyn !== 'undefined') ? magazyn.filter(needsReorder).length : 0;
+  const reEl = document.getElementById('pulpitReorder');
+  reEl.textContent = reorderN; reEl.style.color = reorderN ? 'var(--red)' : 'var(--muted)';
+
   const todayStr = localDateStr(now);
+  const todayAppts = appointments.filter(a => a.date === todayStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  document.getElementById('pulpitToday').innerHTML = `<div class="today-card">
+    <div class="today-head">📅 Dziś · ${todayAppts.length ? todayAppts.length + (todayAppts.length === 1 ? ' wizyta' : (todayAppts.length % 10 >= 2 && todayAppts.length % 10 <= 4 && (todayAppts.length < 12 || todayAppts.length > 14)) ? ' wizyty' : ' wizyt') : 'brak wizyt'}</div>
+    ${todayAppts.map(a => {
+      const cl = a.clientId ? clients.find(c => c.id === a.clientId) : null;
+      const label = cl ? (cl.clientType === 'firma' && cl.companyName ? cl.companyName : cl.name) : (a.name || 'Wizyta');
+      const phone = cl ? cl.phone : a.phone;
+      const addr = cl ? [cl.street, cl.city].filter(Boolean).join(', ') : '';
+      return `<div class="today-row" onclick="showTab('wizyty');selectWizDay('${a.date}')">
+        <div class="today-time">${a.time || '—'}</div>
+        <div style="flex:1;min-width:0"><div class="today-name">${label}</div>${addr ? `<div class="today-addr">${addr}</div>` : ''}</div>
+        ${phone ? `<button class="today-btn" onclick="event.stopPropagation();window.location='tel:${phone}'">📞</button>` : ''}
+        ${cl && addr ? `<button class="today-btn" onclick="event.stopPropagation();navigateToClient('${cl.id}')">🧭</button>` : ''}
+      </div>`;
+    }).join('')}
+    <button class="btn btn-secondary" style="margin-top:${todayAppts.length ? 8 : 0}px" onclick="openAppointmentForm('${todayStr}','',null)">＋ Umów wizytę</button>
+  </div>`;
   const in7 = new Date(now); in7.setDate(in7.getDate() + 7);
   const in7Str = localDateStr(in7);
   const upcoming = appointments
@@ -3513,11 +3645,12 @@ function renderPulpit() {
   document.getElementById('pulpitUpcoming').textContent = upcoming.length;
 
   const listEl = document.getElementById('pulpitUpcomingList');
-  if (!upcoming.length) {
-    listEl.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">Brak wizyt w najbliższych 7 dniach</div></div>';
+  const later = upcoming.filter(a => a.date !== todayStr); // dzisiejsze są w karcie „Dziś”
+  if (!later.length) {
+    listEl.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">Brak kolejnych wizyt w najbliższych 7 dniach</div></div>';
     return;
   }
-  listEl.innerHTML = upcoming.map(a => {
+  listEl.innerHTML = later.map(a => {
     const client = a.clientId ? clients.find(c => c.id === a.clientId) : null;
     const label = client ? client.name : (a.name || 'Wizyta');
     const phone = client ? client.phone : a.phone;
@@ -3761,11 +3894,12 @@ function renderClients() {
     return;
   }
 
-  el.innerHTML = list.map(c => {
+  const legend = '<div class="cs-legend"><span><i style="background:#f97316"></i>przeterminowany</span><span><i style="background:#22a064"></i>przegląd do 3 mies.</span><span><i style="background:#3b82f6"></i>pozostali</span></div>';
+  el.innerHTML = legend + list.map(c => {
     const st = getStatus(c);
     const dl = daysLeft(c);
     const dlText = dl === null ? '' : dl < 0 ? `${Math.abs(dl)} dni po terminie` : dl === 0 ? 'Dzisiaj!' : `Za ${dl} dni`;
-    return `<div class="client-card ${st}" onclick="showDetail('${c.id}')">
+    return `<div class="client-card ${st} cs-${clientColorKey(c)}" onclick="showDetail('${c.id}')">
       <div class="cc-top">
         <div class="cc-name">${c.clientType === 'firma' ? '🏢 ' : ''}${c.clientType === 'firma' && c.companyName ? c.companyName : (c.name || '—')}</div>
         <div class="cc-badge badge-${st}">${statusLabel(st)}</div>
@@ -3848,14 +3982,12 @@ function showDetail(id) {
     </div>
     <div class="history-list">
       ${(c.services||[]).length ? [...(c.services||[])].reverse().map((s,i) => `
-        <div class="history-item">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <div class="hi-date">${formatDate(s.date)}</div>
-            <div style="display:flex;gap:6px">
-              <button class="io-btn" style="padding:6px 10px;font-size:12px;background:var(--blue)" onclick="event.stopPropagation();openGenerateProtocol('${c.id}','${s.id}')">🖊️ Protokół</button>
-              <button class="io-btn" style="padding:6px 10px;font-size:12px" onclick="event.stopPropagation();openBuderusForm('${c.id}','${s.id}')">📋 Druk Buderus</button>
-              <button class="io-btn" style="padding:6px 10px;font-size:12px" onclick="editService('${c.id}','${s.id}')">✏️ Edytuj</button>
-            </div>
+        <div class="history-item ${(s.protocolDate || s.buderusDate) ? 'has-proto' : ''}">
+          <div class="hi-date">${formatDate(s.date)}</div>
+          <div class="hbtn-row">
+            <button class="hbtn main" onclick="event.stopPropagation();openGenerateProtocol('${c.id}','${s.id}')"><span>🖊️</span>Protokół</button>
+            <button class="hbtn" onclick="event.stopPropagation();openBuderusForm('${c.id}','${s.id}')"><span>📋</span>Druk Buderus</button>
+            <button class="hbtn" onclick="editService('${c.id}','${s.id}')"><span>✏️</span>Edytuj</button>
           </div>
           ${s.desc ? `<div class="hi-desc">${s.desc}</div>` : ''}
           ${(s.cost||s.parts) ? `<div class="hi-cost">Robocizna: ${s.cost||0} zł · Części: ${s.parts||0} zł · Razem: ${(+s.cost||0)+(+s.parts||0)} zł</div>` : ''}
@@ -3866,6 +3998,15 @@ function showDetail(id) {
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button class="io-btn" style="padding:6px 10px;font-size:12px;background:var(--blue)" onclick="event.stopPropagation();regenerateProtocol('${c.id}','${s.id}')">📤 Otwórz / wyślij ponownie</button>
               <button class="io-btn" style="padding:6px 10px;font-size:12px" onclick="event.stopPropagation();openGenerateProtocol('${c.id}','${s.id}',${s.protocolSignature ? 'false' : 'true'})">${s.protocolSignature ? '✏️ Edytuj' : '✍️ Dodaj podpis / edytuj'}</button>
+            </div>
+          </div>` : ''}
+          ${s.buderusDate ? `<div style="background:var(--surface2);border:1px solid var(--blue)55;border-radius:10px;padding:10px 12px;margin-top:8px">
+            <div style="font-weight:700;font-size:13px">📋 Protokół Buderus wygenerowany ${formatDate(s.buderusDate)}${s.buderus && s.buderus.docNr ? ` · nr ${(s.buderus.docDate || '').slice(2).replace(/-/g, '')}/${String(s.buderus.docNr).padStart(4, '0')}` : ''}</div>
+            <div style="font-size:12px;color:var(--muted);margin:2px 0 8px">${s.buderusSignature ? '✍️ podpisany przez klienta' : '⚠️ bez podpisu klienta'}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="io-btn" style="padding:6px 10px;font-size:12px" onclick="event.stopPropagation();openBuderusForm('${c.id}','${s.id}',true)">👁 Podgląd</button>
+              <button class="io-btn" style="padding:6px 10px;font-size:12px;background:var(--blue)" onclick="event.stopPropagation();regenerateBuderus('${c.id}','${s.id}')">📤 Wyślij ponownie</button>
+              <button class="io-btn" style="padding:6px 10px;font-size:12px" onclick="event.stopPropagation();openBuderusForm('${c.id}','${s.id}')">${s.buderusSignature ? '✏️ Edytuj' : '✍️ Dodaj podpis / edytuj'}</button>
             </div>
           </div>` : ''}
           ${s.photo ? `<div class="hi-proto" onclick="viewServicePhoto('${c.id}','${s.id}')">
@@ -4267,6 +4408,7 @@ function wizGoToday() {
 
 function selectWizDay(dateStr) {
   selectedWizDay = dateStr;
+  { const dd = new Date(dateStr); wizCalYear = dd.getFullYear(); wizCalMonth = dd.getMonth(); }
   wizGridStart = new Date(dateStr);
   wizGridStart.setHours(0, 0, 0, 0);
   wizGridStart.setDate(wizGridStart.getDate() - Math.floor(wizGridDays / 2)); // wyśrodkuj wybrany dzień w siatce
@@ -4386,6 +4528,86 @@ function getWizItemsForDate(dateStr) {
   });
 }
 
+function wizToggle(boxId, btnId, label) {
+  const box = document.getElementById(boxId), btn = document.getElementById(btnId);
+  const open = box.style.display === 'none';
+  box.style.display = open ? '' : 'none';
+  btn.textContent = label + (open ? ' ▴' : ' ▾');
+  if (open && boxId === 'wizGridBox') renderWizGrid();
+}
+
+function wizWeekShift(days) {
+  const d = new Date(selectedWizDay || localDateStr(new Date()));
+  d.setDate(d.getDate() + days);
+  selectWizDay(localDateStr(d));
+}
+
+function renderWizWeek() {
+  const sel = selectedWizDay || localDateStr(new Date());
+  const d0 = new Date(sel); const dow = (d0.getDay() + 6) % 7; d0.setDate(d0.getDate() - dow);
+  const today = localDateStr(new Date());
+  const names = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
+  const months = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(d0); d.setDate(d0.getDate() + i);
+    const ds = localDateStr(d);
+    const n = appointments.filter(a => a.date === ds).length;
+    html += `<button class="wk-d ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}" onclick="selectWizDay('${ds}')"><small>${names[i]}</small><b>${d.getDate()}</b><div class="dots">${'●'.repeat(Math.min(n, 3))}</div></button>`;
+  }
+  document.getElementById('wizWeekStrip').innerHTML = html;
+  const d6 = new Date(d0); d6.setDate(d0.getDate() + 6);
+  document.getElementById('wizWeekLabel').textContent = `${d0.getDate()} ${d0.getMonth() === d6.getMonth() ? '' : months[d0.getMonth()] + ' '}– ${d6.getDate()} ${months[d6.getMonth()]}`;
+}
+
+function setApptStatusQuick(id, status) {
+  const a = appointments.find(x => x.id === id); if (!a) return;
+  a.status = status; saveAppointments(); renderWizGrid();
+}
+
+// „Wykonana” + od razu wizyta serwisowa w karcie klienta
+function finishAppointment(id) {
+  const a = appointments.find(x => x.id === id); if (!a) return;
+  a.status = 'wykonana'; saveAppointments(); renderWizGrid();
+  if (a.clientId && clients.find(c => c.id === a.clientId)) openAddService(a.clientId);
+}
+
+function renderWizAgenda() {
+  const sel = selectedWizDay || localDateStr(new Date());
+  const todayStr = localDateStr(new Date());
+  const DN = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+  const days = [sel];
+  const dates = [...new Set(appointments.filter(a => a.date > sel).map(a => a.date))].sort().slice(0, 6);
+  days.push(...dates);
+  const cnt = document.getElementById('wizToSchedCount');
+  if (cnt) { const n = (typeof toScheduleEntries !== 'undefined') ? toScheduleEntries.length : 0; cnt.textContent = n ? `(${n})` : ''; }
+  document.getElementById('wizAgenda').innerHTML = days.map(ds => {
+    const list = appointments.filter(a => a.date === ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    const dd = new Date(ds);
+    const title = `${ds === todayStr ? 'Dziś' : DN[dd.getDay()]}, ${formatDate(ds)}${list.length ? ' · ' + list.length : ''}`;
+    let body = '';
+    if (!list.length) body = `<div class="ag-card" style="border-left-color:var(--border);cursor:default;text-align:center;color:var(--muted)">Brak wizyt tego dnia<div class="ag-actions"><button onclick="openAppointmentForm('${ds}','',null)">＋ Umów wizytę</button></div></div>`;
+    else body = list.map(a => {
+      const cl = a.clientId ? clients.find(c => c.id === a.clientId) : null;
+      const label = cl ? (cl.clientType === 'firma' && cl.companyName ? cl.companyName : cl.name) : (a.name || 'Wizyta');
+      const phone = cl ? cl.phone : a.phone;
+      const addr = cl ? [cl.street, cl.city].filter(Boolean).join(', ') : '';
+      const st = AP_STATUS_COLORS[a.status || 'zaplanowana'] ? (a.status || 'zaplanowana') : 'zaplanowana';
+      const stTxt = { zaplanowana: '📅 zaplanowana', w_trakcie: '🚐 w trakcie', wykonana: '✅ wykonana' }[st];
+      return `<div class="ag-card" style="border-left-color:${AP_STATUS_COLORS[st]}" onclick="openAppointmentForm('${a.date}','${a.time}','${a.id}')">
+        <div class="ag-top"><div class="ag-time">${a.time || '—'}</div>
+          <div style="flex:1;min-width:0"><div class="ag-name">${label}</div>${addr ? `<div class="ag-addr">${addr}</div>` : ''}<div class="ag-status" style="color:${AP_STATUS_COLORS[st]}">${stTxt}</div></div></div>
+        <div class="ag-actions">
+          ${phone ? `<button style="flex:0 0 52px;font-size:20px" onclick="event.stopPropagation();window.location='tel:${phone}'">📞</button>` : ''}
+          ${cl && addr ? `<button style="flex:0 0 52px;font-size:20px" onclick="event.stopPropagation();navigateToClient('${cl.id}')">🧭</button>` : ''}
+          ${st === 'zaplanowana' ? `<button onclick="event.stopPropagation();setApptStatusQuick('${a.id}','w_trakcie')">🚐 W drodze</button>` : ''}
+          ${st !== 'wykonana' ? `<button style="background:var(--green);border-color:var(--green);color:#fff" onclick="event.stopPropagation();finishAppointment('${a.id}')">✅ Wykonana</button>` : ''}
+        </div></div>`;
+    }).join('');
+    return `<div class="ag-day ${ds === sel ? 'sel' : ''}">${title}</div>${body}`;
+  }).join('');
+}
+
 function renderWizGrid() {
   document.getElementById('wizGrid3Btn').classList.toggle('active', wizGridDays === 3);
   document.getElementById('wizGrid7Btn').classList.toggle('active', wizGridDays === 7);
@@ -4394,6 +4616,7 @@ function renderWizGrid() {
   document.getElementById('wizGridRangeLabel').textContent = `${formatDate(s0)} – ${formatDate(sLast)}`;
   buildGridSkeleton('wizGrid', days, getWizItemsForDate, (d, t) => `openAppointmentForm('${d}','${t}',null)`);
   attachSwipeNav('wizGrid', wizGridNext, wizGridPrev);
+  renderWizWeek(); renderWizAgenda();
 }
 
 // ══════════════════════════════════════════════════
@@ -6754,6 +6977,32 @@ function setMagazynFilter(f, btn) {
   renderMagazyn();
 }
 
+function openPrzychody() {
+  const M = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+  const now = new Date();
+  const months = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), lbl: M[d.getMonth()], us: 0, cz: 0 });
+  }
+  clients.forEach(c => (c.services || []).forEach(sv => {
+    const m = months.find(x => (sv.date || '').startsWith(x.key));
+    if (m) { m.us += +(sv.cost || 0); m.cz += +(sv.parts || 0); }
+  }));
+  const max = Math.max(1, ...months.map(m => m.us + m.cz));
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(n));
+  document.getElementById('przychodyChart').innerHTML = '<div class="chart-bars">' + months.map(m => {
+    const tot = m.us + m.cz, h = tot / max * 135;
+    return `<div class="chart-col"><div class="chart-val">${tot ? fmt(tot) : ''}</div>
+      <div class="chart-stack" style="height:${h}px"><div style="height:${tot ? m.cz / tot * 100 : 0}%;background:var(--blue)"></div><div style="height:${tot ? m.us / tot * 100 : 0}%;background:var(--accent)"></div></div>
+      <div class="chart-lbl">${m.lbl}</div></div>`;
+  }).join('') + '</div>';
+  const sumUs = months.reduce((a, m) => a + m.us, 0), sumCz = months.reduce((a, m) => a + m.cz, 0);
+  document.getElementById('przychodySum').innerHTML =
+    `Razem 12 mies.: <strong>${(sumUs + sumCz).toFixed(0)} zł</strong> (usługi ${sumUs.toFixed(0)} zł, części ${sumCz.toFixed(0)} zł)<br>Średnio na miesiąc: <strong>${((sumUs + sumCz) / 12).toFixed(0)} zł</strong>`;
+  openModal('modalPrzychody');
+}
+
 function openRaportyHub() {
   openModal('modalRaportyHub');
 }
@@ -8605,12 +8854,18 @@ function bdSaveSeq(dateStr, nr) {
   try { localStorage.setItem('bd_seq', JSON.stringify({ date: dateStr, n: parseInt(nr, 10) || 1 })); } catch (e) {}
 }
 function bdMoney(n) { return n.toFixed(2).replace('.', ','); }
+function bdPartsSum() {
+  const vals = [...document.querySelectorAll('#bdParts .bdp-wartosc')].map(i => i.value.trim()).filter(Boolean);
+  if (!vals.length) return;
+  document.getElementById('bdMat').value = bdMoney(vals.reduce((a, v) => a + bdNum(v), 0));
+  bdSum();
+}
 function bdSum() {
   const el = document.getElementById('bdSuma');
   if (el) el.textContent = bdMoney(bdNum(document.getElementById('bdMat').value) + bdNum(document.getElementById('bdUsl').value));
 }
 
-function openBuderusForm(clientId, serviceId) {
+function openBuderusForm(clientId, serviceId, showPreview) {
   const c = clients.find(x => x.id === clientId);
   const s = c && (c.services || []).find(x => x.id === serviceId);
   if (!c || !s) { showToast('Nie znaleziono wizyty', true); return; }
@@ -8666,6 +8921,7 @@ function openBuderusForm(clientId, serviceId) {
       </div></div>`;
   }
   document.getElementById('bdParts').innerHTML = ph;
+  document.getElementById('bdParts').oninput = e => { if (e.target.classList.contains('bdp-wartosc')) bdPartsSum(); };
   const cb = (id, label, on) => `<label style="display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:10px;padding:10px 12px"><input type="checkbox" data-bd="${id}" ${on ? 'checked' : ''} style="width:20px;height:20px"> <span style="font-size:14px">${label}</span></label>`;
   document.getElementById('bdChecks').innerHTML = BD_CHECKS.map(ch => cb(ch.id, ch.label, (d.checks || []).includes(ch.id))).join('');
   document.getElementById('bdRodzaj').innerHTML = BD_RODZAJ.map(r => cb(r.id, r.label, (d.rodzaj || []).includes(r.id))).join('');
@@ -8676,6 +8932,7 @@ function openBuderusForm(clientId, serviceId) {
   bdSum();
   openModal('modalBuderus');
   bdSigSetup(s.buderusSignature || s.protocolSignature || null);
+  if (showPreview) setTimeout(buderusPreview, 250);
 }
 
 function bdCollect() {
@@ -8895,6 +9152,7 @@ async function buderusGenerate() {
   const { c, s } = ctx;
   const d = bdCollect();
   s.buderus = d;
+  s.buderusDate = localDateStr(new Date());
   if (d.docDate) bdSaveSeq(d.docDate, d.docNr);
   const sig = bdSigData();
   s.buderusSignature = sig;
@@ -8909,6 +9167,14 @@ async function buderusGenerate() {
   closeModal('modalBuderus');
   const ok = await shareBinaryFile(fileName, pdfBase64, 'Wyślij protokół Buderus');
   if (ok) showToast('✅ Protokół Buderus gotowy!');
+  showDetail(c.id); // odśwież historię - widać znacznik protokołu
+}
+
+// Ponowna wysyłka zapisanego protokołu Buderus (bez ponownego wpisywania)
+async function regenerateBuderus(clientId, serviceId) {
+  openBuderusForm(clientId, serviceId);
+  await new Promise(r => setTimeout(r, 300)); // czas na wczytanie zapisanego podpisu
+  buderusGenerate();
 }
 
 </script>
