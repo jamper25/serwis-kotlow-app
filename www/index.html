@@ -1315,6 +1315,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <div id="pulpitToday"></div>
 
+  <button class="io-btn" id="pulpitRemindBtn" onclick="openReminders()" style="width:100%;background:var(--blue);margin-bottom:10px">
+    <span class="io-icon">📩</span> <span id="pulpitRemindText">Przypomnienia o przeglądzie</span>
+  </button>
+
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
     <div class="zl-sum-card" style="cursor:pointer" onclick="goToOverdueClients()">
       <div class="zl-sum-num" style="color:var(--accent)" id="pulpitOverdue">0</div>
@@ -1728,7 +1732,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-122 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-123 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1805,6 +1809,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div class="form-section">Kocioł</div>
+  <button type="button" class="io-btn" onclick="document.getElementById('plateScanCamera').click()" style="width:100%;background:var(--blue);margin-bottom:12px">
+    <span class="io-icon">📷</span> Skanuj tabliczkę znamionową
+  </button>
+  <input type="file" id="plateScanCamera" accept="image/*" capture="environment" style="display:none" onchange="scanPlate(this)">
   <div class="form-group">
     <label class="form-label">Producent / Model</label>
     <div class="voice-field-row">
@@ -2614,6 +2622,44 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div style="font-size:13px;color:var(--muted);margin-bottom:14px">Wybierz, który fragment to numer części (albo wpisz ręcznie, jeśli żaden nie pasuje):</div>
   <div id="scanCandidatesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
   <button class="btn btn-secondary" onclick="closeModal('modalScanResult')">Zamknij, wpiszę ręcznie</button>
+</div>
+</div>
+
+<!-- ══ MODAL: PRZYPOMNIENIA O PRZEGLĄDZIE ══ -->
+<div class="modal-overlay" id="modalReminders">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">📩 Przypomnienia o przeglądzie</div>
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+    <button class="filter-btn active" id="remF30" onclick="setRemindFilter(30)" style="flex:1;text-align:center">Do 30 dni</button>
+    <button class="filter-btn" id="remF0" onclick="setRemindFilter(0)" style="flex:1;text-align:center">Przeterminowani</button>
+    <button class="filter-btn" id="remF90" onclick="setRemindFilter(90)" style="flex:1;text-align:center">Do 90 dni</button>
+  </div>
+  <div id="remindList"></div>
+  <button class="btn btn-secondary" onclick="closeModal('modalReminders')">Zamknij</button>
+</div>
+</div>
+
+<!-- ══ MODAL: WYNIK SKANU TABLICZKI ══ -->
+<div class="modal-overlay" id="modalPlateScan">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">📷 Tabliczka znamionowa</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Sprawdź i popraw. Dotknij pole, a potem fragment z listy niżej, żeby go wstawić.</div>
+  <label class="form-label">Producent / Model</label>
+  <input class="form-input" id="plModel" onfocus="plFocus=this" style="margin-bottom:8px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <div><label class="form-label">Fabryka</label><input class="form-input" id="plFab" onfocus="plFocus=this"></div>
+    <div><label class="form-label">Kod FD</label><input class="form-input" id="plFD" onfocus="plFocus=this"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+    <div><label class="form-label">Nr seryjny</label><input class="form-input" id="plSerial" onfocus="plFocus=this"></div>
+    <div><label class="form-label">Nr katalogowy</label><input class="form-input" id="plKat" onfocus="plFocus=this"></div>
+  </div>
+  <div class="form-label">Rozpoznane fragmenty</div>
+  <div id="plChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px"></div>
+  <button class="btn btn-primary" onclick="applyPlateScan()">✅ Wstaw do karty klienta</button>
+  <button class="btn btn-secondary" onclick="closeModal('modalPlateScan')">Anuluj</button>
 </div>
 </div>
 
@@ -3599,9 +3645,9 @@ function renderPulpit() {
   const reminderEl = document.getElementById('pulpitBackupReminder');
   if (daysSinceBackup === null || daysSinceBackup >= 7) {
     const msg = daysSinceBackup === null ? 'Nigdy nie zrobiłeś backupu danych' : `Ostatni backup: ${daysSinceBackup} dni temu`;
-    reminderEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--accent)44;border-radius:10px;padding:12px 14px;margin-bottom:16px;cursor:pointer" onclick="showTab('ustawienia')">
+    reminderEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--accent)44;border-radius:10px;padding:12px 14px;margin-bottom:16px;cursor:pointer" onclick="sendBackupEmail()">
       <div style="font-size:20px">🔐</div>
-      <div style="flex:1"><div style="font-weight:700;font-size:13px">Zrób backup danych</div><div style="font-size:11px;color:var(--muted)">${msg} — kliknij, żeby przejść do Ustawień</div></div>
+      <div style="flex:1"><div style="font-weight:700;font-size:13px">Zrób backup danych</div><div style="font-size:11px;color:var(--muted)">${msg} — dotknij, żeby wysłać kopię (e-mail, Dysk, WhatsApp...)</div></div>
     </div>`;
   } else {
     reminderEl.innerHTML = '';
@@ -3615,6 +3661,8 @@ function renderPulpit() {
   document.getElementById('pulpitToSchedule').textContent = tsCount;
 
   const reorderN = (typeof magazyn !== 'undefined') ? magazyn.filter(needsReorder).length : 0;
+  const rl = getRemindList(30);
+  document.getElementById('pulpitRemindText').textContent = rl.length ? `Przypomnienia o przeglądzie (${rl.filter(x => !x.sent).length} do wysłania)` : 'Przypomnienia o przeglądzie';
   const reEl = document.getElementById('pulpitReorder');
   reEl.textContent = reorderN; reEl.style.color = reorderN ? 'var(--red)' : 'var(--muted)';
 
@@ -5412,7 +5460,7 @@ async function sendBackupEmail() {
   const dateStamp = localDateStr(new Date());
   const fileName = `backup-serwis-kotlow-${dateStamp}.json`;
   const ok = await shareGeneratedFile(fileName, JSON.stringify(backup, null, 2), 'Zapisz / wyślij backup');
-  if (ok) { localStorage.setItem('last_backup_date', dateStamp); showToast('✅ Wybierz gdzie zapisać backup!'); }
+  if (ok) { localStorage.setItem('last_backup_date', dateStamp); showToast('✅ Kopia wysłana!'); if (typeof renderPulpit === 'function') renderPulpit(); }
 }
 
 // ══════════════════════════════════════════════════
@@ -7137,6 +7185,95 @@ function pickScannedNumber(number) {
   showToast('✅ Numer wybrany!');
 }
 
+// ── Tabliczka znamionowa: rozpoznanie tekstu i podział na pola ──
+let plFocus = null;
+function parsePlateText(text) {
+  const raw = String(text || '');
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = { model: '', fab: '', fd: '', serial: '', kat: '', chips: [] };
+  const flat = raw.replace(/[\u00A0]/g, ' ');
+  // nr katalogowy: 10 cyfr (7 7xx xxx xxx), także z odstępami
+  let m = flat.match(/\b(7[\s.-]?\d{3}[\s.-]?\d{3}[\s.-]?\d{3})\b/);
+  if (m) out.kat = m[1].replace(/\D/g, '');
+  else { m = flat.match(/\b(\d{10})\b/); if (m) out.kat = m[1]; }
+  // FD
+  m = flat.match(/\bFD\s*[:.\-]?\s*(\d{3,4})\b/i); if (m) out.fd = m[1];
+  // nr seryjny: po słowie Nr / SN / Serial, albo samotne 6 cyfr
+  m = flat.match(/(?:\bSN\b|serial|seryjn\w*|\bNr\b|\bNo\b)\.?\s*[:.\-]?\s*(\d{6})\b/i);
+  if (m) out.serial = m[1];
+  // fabryka: 4 cyfry (często 8290 itp.) – przy słowie „Fabryka”/„Werk” albo z początku numeru
+  m = flat.match(/(?:fabryk\w*|werk|plant)\s*[:.\-]?\s*(\d{4})\b/i); if (m) out.fab = m[1];
+  // model: linia z typową nazwą kotła
+  const re = /(Logamax|Logamatic|Logatherm|Logano|Cerapur|Ceraclass|Euroline|Junkers|Buderus|Bosch|Condens|\bGB\s?\d|\bGBH?\s?\d|\bZSB|\bZWB|\bZSC|\bZWC|\bGC\d|\bZW\s?\d)/i;
+  const modelLines = lines.filter(l => re.test(l) && l.length < 60);
+  if (modelLines.length) out.model = modelLines.slice(0, 2).join(' ').replace(/\s+/g, ' ');
+  // fragmenty do ręcznego wyboru: liczby 3+ cyfr i kody z literami i cyframi
+  const tokens = flat.match(/[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż.\/-]{2,}/g) || [];
+  const seen = new Set();
+  tokens.forEach(t => { if ((/\d{4}/.test(t) || (/[A-Za-z]/.test(t) && /\d/.test(t))) && !seen.has(t) && t.length <= 24) { seen.add(t); out.chips.push(t); } });
+  const spaced = flat.match(/\b\d{1,3}(?:[ ]\d{3}){2,3}\b/g) || [];
+  spaced.forEach(t => { const c = t.replace(/ /g, ''); if (!seen.has(c)) { seen.add(c); out.chips.unshift(c); } });
+  lines.filter(l => l.length >= 4 && l.length <= 40).forEach(l => { if (!seen.has(l)) { seen.add(l); out.chips.push(l); } });
+  out.chips = out.chips.slice(0, 40);
+  return out;
+}
+
+function showPlateResult(res) {
+  document.getElementById('plModel').value = res.model;
+  document.getElementById('plFab').value = res.fab;
+  document.getElementById('plFD').value = res.fd;
+  document.getElementById('plSerial').value = res.serial;
+  document.getElementById('plKat').value = res.kat;
+  plFocus = document.getElementById('plModel');
+  document.getElementById('plChips').innerHTML = res.chips.length
+    ? res.chips.map(c => `<button type="button" class="filter-btn" onclick="plPick(this.dataset.v)" data-v="${c.replace(/"/g, '&quot;')}" style="font-family:var(--mono);font-size:12px">${c.replace(/</g, '&lt;')}</button>`).join('')
+    : '<div style="color:var(--muted);font-size:13px">Nie rozpoznano tekstu. Zrób zdjęcie z bliska, przy dobrym świetle, albo wpisz ręcznie.</div>';
+  openModal('modalPlateScan');
+}
+
+function plPick(v) {
+  if (!plFocus) plFocus = document.getElementById('plModel');
+  plFocus.value = (plFocus.id === 'plModel' && plFocus.value) ? plFocus.value + ' ' + v : v;
+}
+
+function applyPlateScan() {
+  const set = (to, from) => { const v = document.getElementById(from).value.trim(); if (v) document.getElementById(to).value = v; };
+  set('fBoilerModel', 'plModel'); set('fFabryka', 'plFab'); set('fFD', 'plFD'); set('fBoilerSerial', 'plSerial'); set('fBoilerKatalogowy', 'plKat');
+  closeModal('modalPlateScan');
+  showToast('✅ Dane z tabliczki wstawione — zapisz klienta');
+}
+
+async function scanPlate(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const plugins = window.Capacitor && window.Capacitor.Plugins;
+  if (!plugins || !plugins.Filesystem || !plugins.TextRecognition) {
+    showToast('Skanowanie działa tylko w zainstalowanej aplikacji', true);
+    input.value = '';
+    return;
+  }
+  const { Filesystem, TextRecognition } = plugins;
+  showToast('🔍 Odczytuję tabliczkę...');
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const fileName = `plate-${Date.now()}.jpg`;
+    await Filesystem.writeFile({ path: fileName, data: dataUrl.split(',')[1], directory: 'CACHE' });
+    const { uri } = await Filesystem.getUri({ path: fileName, directory: 'CACHE' });
+    const result = await TextRecognition.processImage({ path: uri, script: 'LATIN' });
+    showPlateResult(parsePlateText(result.text || ''));
+  } catch (e) {
+    console.log('OCR error', e);
+    showToast('Błąd skanowania: ' + (e.message || ''), true);
+  } finally {
+    input.value = '';
+  }
+}
+
 async function scanPartNumber(input) {
   const file = input.files[0];
   if (!file) return;
@@ -8399,6 +8536,61 @@ async function sendReorderList() {
   } else {
     showToast('Udostępnianie dostępne tylko w zainstalowanej aplikacji', true);
   }
+}
+
+// ── Lista przypomnień o przeglądzie ──
+let remindDays = 30;
+function getRemindList(days) {
+  const today = localDateStr(new Date());
+  const t0 = new Date(today).getTime();
+  const booked = new Set(appointments.filter(a => a.date >= today && a.clientId).map(a => a.clientId));
+  const out = [];
+  clients.forEach(c => {
+    if (!c.phone || booked.has(c.id)) return;
+    const due = clientDueDate(c);
+    if (!due) return;
+    const left = Math.round((new Date(due).getTime() - t0) / 86400000);
+    if (left > days) return;
+    const sent = !!(c.lastReminder && (t0 - new Date(c.lastReminder).getTime()) / 86400000 < 21);
+    out.push({ c, due, left, sent });
+  });
+  out.sort((a, b) => (a.sent - b.sent) || (a.left - b.left));
+  return out;
+}
+
+function setRemindFilter(d) {
+  remindDays = d;
+  [['remF30', 30], ['remF0', 0], ['remF90', 90]].forEach(([id, v]) => document.getElementById(id).classList.toggle('active', v === d));
+  renderReminders();
+}
+
+function openReminders() { setRemindFilter(remindDays); openModal('modalReminders'); }
+
+function renderReminders() {
+  const list = getRemindList(remindDays);
+  const el = document.getElementById('remindList');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div><div class="empty-title">Nikt do przypomnienia w tym zakresie</div></div>'; return; }
+  el.innerHTML = list.map(x => {
+    const c = x.c;
+    const when = x.left < 0 ? `<span style="color:var(--accent);font-weight:700">przeterminowany ${-x.left} dni</span>` : x.left === 0 ? '<span style="color:var(--accent);font-weight:700">termin dziś</span>' : `za ${x.left} dni`;
+    return `<div style="background:var(--surface2);border-radius:12px;padding:12px;margin-bottom:8px;${x.sent ? 'opacity:.55' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:700;font-size:15px">${c.name}</div><div style="font-size:12px">${when}</div></div>
+      <div style="font-size:12px;color:var(--muted);margin:2px 0 8px">${[c.street, c.city].filter(Boolean).join(', ')} · termin ${formatDate(x.due)}${x.sent ? ` · ✔ wysłano ${formatDate(c.lastReminder)}` : ''}</div>
+      <div style="display:flex;gap:8px">
+        <button class="io-btn" style="flex:1;justify-content:center;background:var(--blue);padding:10px" onclick="remindSms('${c.id}')">💬 Wyślij SMS</button>
+        <button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="window.location='tel:${c.phone}'">📞</button>
+        <button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="remindMark('${c.id}')">✔</button>
+      </div></div>`;
+  }).join('');
+}
+
+function remindMark(id) {
+  const c = clients.find(x => x.id === id); if (!c) return;
+  c.lastReminder = localDateStr(new Date()); save(); renderReminders();
+}
+function remindSms(id) {
+  remindMark(id);
+  sendSMS(id);
 }
 
 function sendSMS(id) {
