@@ -1732,7 +1732,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-123 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-124 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -7192,21 +7192,45 @@ function parsePlateText(text) {
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const out = { model: '', fab: '', fd: '', serial: '', kat: '', chips: [] };
   const flat = raw.replace(/[\u00A0]/g, ' ');
-  // nr katalogowy: 10 cyfr (7 7xx xxx xxx), także z odstępami
-  let m = flat.match(/\b(7[\s.-]?\d{3}[\s.-]?\d{3}[\s.-]?\d{3})\b/);
-  if (m) out.kat = m[1].replace(/\D/g, '');
-  else { m = flat.match(/\b(\d{10})\b/); if (m) out.kat = m[1]; }
-  // FD
-  m = flat.match(/\bFD\s*[:.\-]?\s*(\d{3,4})\b/i); if (m) out.fd = m[1];
-  // nr seryjny: po słowie Nr / SN / Serial, albo samotne 6 cyfr
-  m = flat.match(/(?:\bSN\b|serial|seryjn\w*|\bNr\b|\bNo\b)\.?\s*[:.\-]?\s*(\d{6})\b/i);
-  if (m) out.serial = m[1];
-  // fabryka: 4 cyfry (często 8290 itp.) – przy słowie „Fabryka”/„Werk” albo z początku numeru
-  m = flat.match(/(?:fabryk\w*|werk|plant)\s*[:.\-]?\s*(\d{4})\b/i); if (m) out.fab = m[1];
-  // model: linia z typową nazwą kotła
-  const re = /(Logamax|Logamatic|Logatherm|Logano|Cerapur|Ceraclass|Euroline|Junkers|Buderus|Bosch|Condens|\bGB\s?\d|\bGBH?\s?\d|\bZSB|\bZWB|\bZSC|\bZWC|\bGC\d|\bZW\s?\d)/i;
-  const modelLines = lines.filter(l => re.test(l) && l.length < 60);
-  if (modelLines.length) out.model = modelLines.slice(0, 2).join(' ').replace(/\s+/g, ' ');
+  // Układ tabliczki: FABRYKA - FD - NR SERYJNY - NR KATALOGOWY (oddzielone kreskami), np. 8290 - 851 - 069782 - 7736601234
+  const D = '[-\\u2010-\\u2015\\u2212_]';
+  const chain = new RegExp('(\\d{3,4})\\s*' + D + '\\s*(\\d{3,4})\\s*' + D + '\\s*(\\d{5,7})\\s*' + D + '\\s*((?:\\d[ .]?){8,12})');
+  const chainNoDash = /\b(\d{4})\s+(\d{3,4})\s+(\d{6})\s+((?:\d[ .]?){9,12})\b/;
+  let m = flat.match(chain) || flat.match(chainNoDash);
+  if (m) {
+    out.fab = m[1]; out.fd = m[2]; out.serial = m[3];
+    out.kat = m[4].replace(/\D/g, '');
+  } else {
+    // nie znaleziono całego ciągu: szukamy pojedynczo
+    let k = flat.match(/\b(7[\s.-]?\d{3}[\s.-]?\d{3}[\s.-]?\d{3})\b/) || flat.match(/\b(\d{10})\b/);
+    if (k) out.kat = k[1].replace(/\D/g, '');
+    k = flat.match(/\bFD\s*[:.\-]?\s*(\d{3,4})\b/i); if (k) out.fd = k[1];
+    k = flat.match(/(?:\bSN\b|serial|seryjn\w*|\bNr\b|\bNo\b)\.?\s*[:.\-]?\s*(\d{6})\b/i); if (k) out.serial = k[1];
+    k = flat.match(/(?:fabryk\w*|werk|plant)\s*[:.\-]?\s*(\d{4})\b/i); if (k) out.fab = k[1];
+  }
+  // model: na dole tabliczki, linia zaczynająca się od G lub GC (np. GC7000iW 24, GB172-24)
+  // (G20/G25 to rodzaj gazu, więc wymagamy co najmniej 3 cyfr po literach)
+  const fix0 = t => t.replace(/\s+/g, ' ').trim().replace(/^([A-Z]{1,3})O(?=\d)/i, (x, g) => g + '0');
+  const modelRes = [
+    /\b(G(?:[BC][A-Z]?)?\s?[\dO]{3,}[\w.\-\/ ]*)/i,                                   // GB072-14 V2, GC7000iW 24, GBH172
+    /\b((?:ZSBR?|ZWBR?|ZSCR?|ZWCR?|ZSR?|ZWR?|ZW|ZS|KBR?|UBR?|UB|U|T|W)\s?[\dO]{2,}[\w.\-\/ ]*)/i, // ZSB 14-3 C, ZWB 24-1, U072-24
+    /\b((?:Cerapur|Ceraclass|Euroline|Logano|Logamax|Logatherm)\w*(?:\s?[A-Za-z]*)?\s?[\w.\-\/]*\d[\w.\-\/ ]*)/i,
+    /\b(?!CE\b)([A-Z]{1,4}\s?[\dO]{3,}[\w.\-\/ ]*)/,                                   // inny kod: litery + min. 3 cyfry
+  ];
+  for (const re of modelRes) {
+    for (let i = lines.length - 1; i >= 0 && !out.model; i--) {
+      const ln = lines[i].replace(chain, ' ').trim();
+      if (!ln || ln.length > 70 || /^\d[\d\s.\-]*$/.test(ln)) continue;
+      const gm = ln.match(re);
+      if (gm) out.model = fix0(gm[1]);
+    }
+    if (out.model) break;
+  }
+  if (!out.model) {
+    const re = /(Logamax|Logamatic|Logatherm|Logano|Cerapur|Ceraclass|Euroline|Junkers|Buderus|Bosch|Condens|\bZSB|\bZWB|\bZSC|\bZWC)/i;
+    const modelLines = lines.filter(l => re.test(l) && l.length < 60);
+    if (modelLines.length) out.model = modelLines.slice(0, 2).join(' ').replace(/\s+/g, ' ');
+  }
   // fragmenty do ręcznego wyboru: liczby 3+ cyfr i kody z literami i cyframi
   const tokens = flat.match(/[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż.\/-]{2,}/g) || [];
   const seen = new Set();
