@@ -202,6 +202,11 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-hei
 .wk-d.sel{background:var(--accent);border-color:var(--accent);color:#fff}
 .wk-d.sel small,.wk-d.sel .dots{color:#fff}
 .wz-link{width:100%;background:none;border:none;color:var(--muted);font-family:var(--font);font-size:13px;font-weight:700;padding:10px;cursor:pointer;margin-bottom:4px}
+.zl-card{background:var(--surface);border:1px solid var(--border);border-left-width:6px;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.zl-chip{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:6px;margin-right:6px}
+.zl-desc{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.zl-dayhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 8px}
+.zl-dayhead b{font-family:var(--mono);color:var(--green);letter-spacing:0}
 .ag-day{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 8px}
 .ag-day.sel{color:var(--accent)}
 .ag-card{background:var(--surface);border:1px solid var(--border);border-left-width:6px;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
@@ -496,6 +501,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-hei
 .zlecenia-summary{
   display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;
 }
+.zlecenia-summary.zl3{grid-template-columns:repeat(3,1fr)}
 .zl-sum-card{
   background:var(--surface);border:1px solid var(--border);
   border-radius:12px;padding:12px 10px;text-align:center;
@@ -1379,7 +1385,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <!-- ══ SEKCJA: HISTORIA ZLECEŃ ══ -->
 <div class="section" id="sec-zlecenia">
-  <div class="zlecenia-summary" id="zleceniaSummary"></div>
+  <div class="zlecenia-summary zl3" id="zleceniaSummary"></div>
 
   <div style="display:flex;gap:6px;margin-bottom:14px">
     <div style="display:flex;gap:6px;background:var(--surface2);border-radius:12px;padding:4px;flex:1">
@@ -1392,7 +1398,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--muted)">
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-right:4px"></span>Konserwacja</div>
-    <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:4px"></span>Awaria</div>
+    <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:4px"></span>Naprawa</div>
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:4px"></span>Pierwsze uruchomienie</div>
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#a855f7;margin-right:4px"></span>Inne</div>
   </div>
@@ -1732,7 +1738,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-124 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-125 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1809,10 +1815,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div class="form-section">Kocioł</div>
-  <button type="button" class="io-btn" onclick="document.getElementById('plateScanCamera').click()" style="width:100%;background:var(--blue);margin-bottom:12px">
-    <span class="io-icon">📷</span> Skanuj tabliczkę znamionową
-  </button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+    <button type="button" class="io-btn" onclick="startPlateScan('client','camera')" style="justify-content:center;background:var(--blue)"><span class="io-icon">📷</span> Aparat</button>
+    <button type="button" class="io-btn" onclick="startPlateScan('client','gallery')" style="justify-content:center;background:var(--blue)"><span class="io-icon">🖼️</span> Z galerii</button>
+  </div>
   <input type="file" id="plateScanCamera" accept="image/*" capture="environment" style="display:none" onchange="scanPlate(this)">
+  <input type="file" id="plateScanGallery" accept="image/*" style="display:none" onchange="scanPlate(this)">
   <div class="form-group">
     <label class="form-label">Producent / Model</label>
     <div class="voice-field-row">
@@ -1884,6 +1892,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal">
   <div class="modal-handle"></div>
   <div class="modal-title" id="modalDeviceTitle">🔥 Dodatkowe urządzenie</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+    <button type="button" class="io-btn" onclick="startPlateScan('device','camera')" style="justify-content:center;background:var(--blue)"><span class="io-icon">📷</span> Skanuj aparatem</button>
+    <button type="button" class="io-btn" onclick="startPlateScan('device','gallery')" style="justify-content:center;background:var(--blue)"><span class="io-icon">🖼️</span> Z galerii</button>
+  </div>
   <div class="form-group">
     <label class="form-label">Producent / Model</label>
     <div class="voice-field-row">
@@ -1929,7 +1941,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <label class="form-label">Rodzaj</label>
     <select class="form-select" id="sType" onchange="toggleTypeOther('sType','sTypeOtherWrap')">
       <option value="konserwacja">🟢 Konserwacja</option>
-      <option value="awaria">🔴 Awaria</option>
+      <option value="awaria">🔴 Naprawa</option>
       <option value="uruchomienie">🔵 Pierwsze uruchomienie</option>
       <option value="inne">⚪ Inne</option>
     </select>
@@ -2054,7 +2066,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="form-group">
     <label class="form-label">Notatka</label>
     <div class="voice-field-row">
-      <textarea class="form-textarea" id="apNote" placeholder="np. Wymiana zaworu, awaria brak ciepłej wody..."></textarea>
+      <textarea class="form-textarea" id="apNote" placeholder="np. Wymiana zaworu, brak ciepłej wody..."></textarea>
       <button type="button" class="voice-btn" onclick="startVoiceInput('apNote', this)">🎙️</button>
     </div>
   </div>
@@ -7187,6 +7199,11 @@ function pickScannedNumber(number) {
 
 // ── Tabliczka znamionowa: rozpoznanie tekstu i podział na pola ──
 let plFocus = null;
+let plateTarget = 'client';
+function startPlateScan(target, source) {
+  plateTarget = target;
+  document.getElementById(source === 'gallery' ? 'plateScanGallery' : 'plateScanCamera').click();
+}
 function parsePlateText(text) {
   const raw = String(text || '');
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -7262,9 +7279,13 @@ function plPick(v) {
 
 function applyPlateScan() {
   const set = (to, from) => { const v = document.getElementById(from).value.trim(); if (v) document.getElementById(to).value = v; };
-  set('fBoilerModel', 'plModel'); set('fFabryka', 'plFab'); set('fFD', 'plFD'); set('fBoilerSerial', 'plSerial'); set('fBoilerKatalogowy', 'plKat');
+  if (plateTarget === 'device') {
+    set('dvModel', 'plModel'); set('dvFabryka', 'plFab'); set('dvFD', 'plFD'); set('dvSerial', 'plSerial'); set('dvKat', 'plKat');
+  } else {
+    set('fBoilerModel', 'plModel'); set('fFabryka', 'plFab'); set('fFD', 'plFD'); set('fBoilerSerial', 'plSerial'); set('fBoilerKatalogowy', 'plKat');
+  }
   closeModal('modalPlateScan');
-  showToast('✅ Dane z tabliczki wstawione — zapisz klienta');
+  showToast(plateTarget === 'device' ? '✅ Dane z tabliczki wstawione — zapisz urządzenie' : '✅ Dane z tabliczki wstawione — zapisz klienta');
 }
 
 async function scanPlate(input) {
@@ -8251,14 +8272,34 @@ function getZlItemsForDate(dateStr) {
   return items;
 }
 
+const ZL_TYPE_NAMES = { konserwacja: 'Konserwacja', awaria: 'Naprawa', uruchomienie: 'Pierwsze uruchomienie', inne: 'Inne' };
+function zlAmount(service) {
+  const n = v => parseFloat(String(v || '').replace(',', '.')) || 0;
+  return n(service.cost) + n(service.parts);
+}
 function zlTileHtml(clientObj, service) {
-  const color = ZL_TYPE_COLORS[service.type || 'konserwacja'];
+  const color = ZL_TYPE_COLORS[service.type || 'konserwacja'] || 'var(--accent)';
+  const typeName = (service.type === 'inne' && service.typeOther) ? service.typeOther : (ZL_TYPE_NAMES[service.type || 'konserwacja'] || 'Serwis');
   const addr = [clientObj.street, clientObj.city].filter(Boolean).join(', ');
-  return `<div onclick="showDetail('${clientObj.id}')"
-      style="background:${color}1a;border-left:4px solid ${color};border-radius:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer">
-    <div style="font-weight:700">${clientObj.name}</div>
-    ${addr ? `<div style="font-size:12px;color:var(--muted)">${addr}</div>` : ''}
-  </div>`;
+  const label = clientObj.clientType === 'firma' && clientObj.companyName ? clientObj.companyName : clientObj.name;
+  const amount = zlAmount(service);
+  const hasProto = !!(service.protocolDate || service.buderusDate);
+  return `<div class="zl-card" style="border-left-color:${color}" onclick="showDetail('${clientObj.id}')">
+    <div class="ag-top"><div class="ag-time">${service.time || '—'}</div>
+      <div style="flex:1;min-width:0">
+        <div class="ag-name">${label}</div>
+        ${addr ? `<div class="ag-addr">${addr}</div>` : ''}
+        <div style="margin-top:4px"><span class="zl-chip" style="background:${color}22;color:${color}">${typeName}</span>${hasProto ? '<span style="font-size:11px;color:var(--muted)">📄 protokół</span>' : ''}</div>
+      </div>
+      ${amount > 0 ? `<div style="font-family:var(--mono);font-weight:800;font-size:15px;color:var(--green);white-space:nowrap">${Math.round(amount * 100) / 100} zł</div>` : ''}
+    </div>
+    ${service.desc ? `<div class="zl-desc">${String(service.desc).replace(/</g, '&lt;')}</div>` : ''}
+    <div class="ag-actions">
+      ${clientObj.phone ? `<button style="flex:0 0 52px;font-size:20px" onclick="event.stopPropagation();window.location='tel:${clientObj.phone}'">📞</button>` : ''}
+      ${addr ? `<button style="flex:0 0 52px;font-size:20px" onclick="event.stopPropagation();navigateToClient('${clientObj.id}')">🧭</button>` : ''}
+      <button onclick="event.stopPropagation();editService('${clientObj.id}','${service.id}')">✏️ Edytuj</button>
+      <button onclick="event.stopPropagation();showDetail('${clientObj.id}')">👤 Klient</button>
+    </div></div>`;
 }
 
 function getServicesOnDate(dateStr) {
@@ -8337,13 +8378,23 @@ function renderZlWeekList() {
     const dStr = localDateStr(d);
     const dayItems = getServicesOnDate(dStr);
     weekCount += dayItems.length;
-    html += `<div style="margin-bottom:16px">
-      <div style="font-size:12px;font-weight:700;color:${dStr === today ? 'var(--accent)' : 'var(--muted)'};text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">${dayNames[idx]}, ${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}${dStr === today ? ' · dziś' : ''}</div>
-      ${dayItems.length ? dayItems.map(it => zlTileHtml(it.client, it.service)).join('') : '<div style="font-size:13px;color:var(--muted);padding:2px 0 6px">—</div>'}
-    </div>`;
+    const dayTotal = dayItems.reduce((t, it) => t + zlAmount(it.service), 0);
+    html += `<div class="zl-dayhead" style="${dStr === today ? 'color:var(--accent)' : ''}"><span>${dayNames[idx]}, ${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}${dStr === today ? ' · dziś' : ''}${dayItems.length ? ' · ' + dayItems.length : ''}</span>${dayTotal > 0 ? `<b>${Math.round(dayTotal)} zł</b>` : ''}</div>
+      ${dayItems.length ? dayItems.map(it => zlTileHtml(it.client, it.service)).join('') : '<div style="font-size:13px;color:var(--muted);padding:0 0 6px">—</div>'}`;
   });
   document.getElementById('zlWeekList').innerHTML = html;
   return weekCount;
+}
+
+function zlRangeRevenue() {
+  let from, to;
+  if (zlMode === 'miesiac') { from = new Date(zlCalYear, zlCalMonth, 1); to = new Date(zlCalYear, zlCalMonth + 1, 0); }
+  else if (zlMode === 'tydzien') { from = new Date(zlWeekStart); to = new Date(zlWeekStart); to.setDate(to.getDate() + 6); }
+  else { from = new Date(zlGridStart); to = new Date(zlGridStart); }
+  const f = localDateStr(from), t = localDateStr(to);
+  let sum = 0;
+  clients.forEach(c => (c.services || []).forEach(sv => { if (sv.date >= f && sv.date <= t) sum += zlAmount(sv); }));
+  return sum;
 }
 
 function renderZlecenia() {
@@ -8359,6 +8410,7 @@ function renderZlecenia() {
 
   document.getElementById('zleceniaSummary').innerHTML = `
     <div class="zl-sum-card"><div class="zl-sum-num" style="color:var(--accent)">${count}</div><div class="zl-sum-label">Zleceń</div></div>
+    <div class="zl-sum-card"><div class="zl-sum-num" style="color:var(--green)">${Math.round(zlRangeRevenue())} zł</div><div class="zl-sum-label">Przychód okresu</div></div>
     <div class="zl-sum-card" onclick="openMonthlyReport()" style="cursor:pointer;border:1.5px solid var(--blue)"><div class="zl-sum-num" style="color:var(--blue)">📊 Raport</div><div class="zl-sum-label">Dochód miesięczny</div></div>
   `;
 }
