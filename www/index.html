@@ -1406,7 +1406,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-right:4px"></span>Konserwacja</div>
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:4px"></span>Naprawa</div>
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:4px"></span>Pierwsze uruchomienie</div>
+    <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#eab308;margin-right:4px"></span>Przedłużenie gwarancji</div>
     <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#a855f7;margin-right:4px"></span>Inne</div>
+  </div>
+  <div id="zlTypeChips" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px">
+    <button class="filter-btn active" data-t="all" onclick="zlSetTypeFilter('all')">Wszystkie</button>
+    <button class="filter-btn" data-t="konserwacja" onclick="zlSetTypeFilter('konserwacja')">Konserwacja</button>
+    <button class="filter-btn" data-t="awaria" onclick="zlSetTypeFilter('awaria')">Naprawa</button>
+    <button class="filter-btn" data-t="uruchomienie" onclick="zlSetTypeFilter('uruchomienie')">Pierwsze uruchomienie</button>
+    <button class="filter-btn" data-t="przedluzenie" onclick="zlSetTypeFilter('przedluzenie')">Przedł. gwarancji</button>
+    <button class="filter-btn" data-t="inne" onclick="zlSetTypeFilter('inne')">Inne</button>
   </div>
 
   <!-- WIDOK: MIESIĄC -->
@@ -1744,7 +1753,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-127 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-128 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1949,6 +1958,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <option value="konserwacja">🟢 Konserwacja</option>
       <option value="awaria">🔴 Naprawa</option>
       <option value="uruchomienie">🔵 Pierwsze uruchomienie</option>
+      <option value="przedluzenie">🟡 Przedłużenie gwarancji</option>
       <option value="inne">⚪ Inne</option>
     </select>
   </div>
@@ -3698,7 +3708,7 @@ function renderPulpit() {
   document.getElementById('pulpitToSchedule').textContent = tsCount;
 
   const reorderN = (typeof magazyn !== 'undefined') ? magazyn.filter(needsReorder).length : 0;
-  const rl = getRemindList(30);
+  const rl = getRemindList(30, true);
   document.getElementById('pulpitRemindText').textContent = rl.length ? `Przypomnienia o przeglądzie (${rl.filter(x => !x.sent).length} do wysłania)` : 'Przypomnienia o przeglądzie';
   const reEl = document.getElementById('pulpitReorder');
   reEl.textContent = reorderN; reEl.style.color = reorderN ? 'var(--red)' : 'var(--muted)';
@@ -6065,7 +6075,7 @@ async function confirmGenerateProtocol() {
   innerY = card('KOSZTY I ROZLICZENIE', 58 + 56 + 62 + 44, GREEN);
   field('Koszt robocizny', `${cost.toFixed(2)} zł`, PAD + 10, innerY);
   field('Koszt części', `${partsVal.toFixed(2)} zł`, PAD + 260, innerY);
-  field('Rodzaj usługi', s.type === 'uruchomienie' ? 'Pierwsze uruchomienie' : (billingLabels[s.billingType] || 'Usługa odpłatna'), PAD + 510, innerY);
+  field('Rodzaj usługi', s.type === 'uruchomienie' ? 'Pierwsze uruchomienie' : s.type === 'przedluzenie' ? 'Przedłużenie gwarancji' : (billingLabels[s.billingType] || 'Usługa odpłatna'), PAD + 510, innerY);
   field('Stan urządzenia', s.deviceOk === false ? 'Niesprawne' : 'Sprawne', PAD + 10, innerY + 56);
   if (c.nextService) field('Termin nast. przeglądu', formatDate(c.nextService), PAD + 260, innerY + 56);
   ctx.font = 'bold 22px sans-serif';
@@ -7388,7 +7398,7 @@ async function scanPartNumber(input) {
 // ══════════════════════════════════════════════════
 let zlCalYear, zlCalMonth, zlSelectedDay, zlMode = 'miesiac', zlWeekStart;
 
-const ZL_TYPE_COLORS = { konserwacja: 'var(--green)', awaria: 'var(--red)', uruchomienie: 'var(--blue)', inne: '#a855f7' };
+const ZL_TYPE_COLORS = { konserwacja: 'var(--green)', awaria: 'var(--red)', uruchomienie: 'var(--blue)', przedluzenie: '#eab308', inne: '#a855f7' };
 
 function toggleTypeOther(selectId, wrapId) {
   const val = document.getElementById(selectId).value;
@@ -8294,7 +8304,7 @@ function zlGridNext() { zlGridStart.setDate(zlGridStart.getDate() + 3); renderZl
 function getZlItemsForDate(dateStr) {
   const items = [];
   clients.forEach(c => (c.services || []).forEach(s => {
-    if (s.date === dateStr && s.time) {
+    if (s.date === dateStr && s.time && zlTypeMatch(s)) {
       const addr = [c.street, c.city].filter(Boolean).join(', ');
       items.push({ time: s.time, color: ZL_TYPE_COLORS[s.type || 'konserwacja'], title: c.name, subtitle: addr, onclick: `showDetail('${c.id}')` });
     }
@@ -8302,7 +8312,14 @@ function getZlItemsForDate(dateStr) {
   return items;
 }
 
-const ZL_TYPE_NAMES = { konserwacja: 'Konserwacja', awaria: 'Naprawa', uruchomienie: 'Pierwsze uruchomienie', inne: 'Inne' };
+const ZL_TYPE_NAMES = { konserwacja: 'Konserwacja', awaria: 'Naprawa', uruchomienie: 'Pierwsze uruchomienie', przedluzenie: 'Przedłużenie gwarancji', inne: 'Inne' };
+let zlTypeFilter = 'all';
+function zlTypeMatch(s) { return zlTypeFilter === 'all' || (s.type || 'konserwacja') === zlTypeFilter; }
+function zlSetTypeFilter(t) {
+  zlTypeFilter = t;
+  document.querySelectorAll('#zlTypeChips .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  renderZlecenia();
+}
 function zlAmount(service) {
   const n = v => parseFloat(String(v || '').replace(',', '.')) || 0;
   return n(service.cost) + n(service.parts);
@@ -8334,7 +8351,7 @@ function zlTileHtml(clientObj, service) {
 
 function getServicesOnDate(dateStr) {
   const list = [];
-  clients.forEach(c => (c.services || []).forEach(s => { if (s.date === dateStr) list.push({ client: c, service: s }); }));
+  clients.forEach(c => (c.services || []).forEach(s => { if (s.date === dateStr && zlTypeMatch(s)) list.push({ client: c, service: s }); }));
   return list;
 }
 
@@ -8364,7 +8381,7 @@ function renderZlMonth() {
   let monthCount = 0;
   clients.forEach(c => (c.services || []).forEach(s => {
     const d = new Date(s.date);
-    if (d.getFullYear() === zlCalYear && d.getMonth() === zlCalMonth) {
+    if (d.getFullYear() === zlCalYear && d.getMonth() === zlCalMonth && zlTypeMatch(s)) {
       dayCounts[s.date] = (dayCounts[s.date] || 0) + 1;
       monthCount++;
     }
@@ -8634,7 +8651,7 @@ async function sendReorderList() {
 
 // ── Lista przypomnień o przeglądzie ──
 let remindDays = 30;
-function getRemindList(days) {
+function getRemindList(days, withOverdue) {
   const today = localDateStr(new Date());
   const t0 = new Date(today).getTime();
   const booked = new Set(appointments.filter(a => a.date >= today && a.clientId).map(a => a.clientId));
@@ -8644,7 +8661,9 @@ function getRemindList(days) {
     const due = clientDueDate(c);
     if (!due) return;
     const left = Math.round((new Date(due).getTime() - t0) / 86400000);
-    if (left > days) return;
+    if (withOverdue) { if (left > days) return; }
+    else if (days === 0) { if (left >= 0) return; }
+    else if (left < 0 || left > days) return;
     const sent = !!(c.lastReminder && (t0 - new Date(c.lastReminder).getTime()) / 86400000 < 21);
     out.push({ c, due, left, sent });
   });
