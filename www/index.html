@@ -202,6 +202,8 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-hei
 .wk-d.sel{background:var(--accent);border-color:var(--accent);color:#fff}
 .wk-d.sel small,.wk-d.sel .dots{color:#fff}
 .wz-link{width:100%;background:none;border:none;color:var(--muted);font-family:var(--font);font-size:13px;font-weight:700;padding:10px;cursor:pointer;margin-bottom:4px}
+.pay-badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b66;margin-left:6px;cursor:pointer;white-space:nowrap}
+.pay-badge.ok{background:#22c55e22;color:var(--green);border-color:#22c55e66}
 .zl-card{background:var(--surface);border:1px solid var(--border);border-left-width:6px;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
 .zl-chip{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:6px;margin-right:6px}
 .zl-desc{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1340,6 +1342,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 
+  <div id="pulpitUnpaidCard" style="display:none;margin-bottom:8px">
+    <button class="io-btn" onclick="openUnpaid()" style="width:100%;background:#f59e0b;color:#111"><span class="io-icon">⏳</span> <span id="pulpitUnpaidText"></span></button>
+  </div>
+
   <div id="pulpitToScheduleCard" style="display:none;margin-bottom:8px">
     <div class="zl-sum-card" style="cursor:pointer" onclick="showTab('wizyty');openToScheduleModal(true)">
       <div class="zl-sum-num" style="color:var(--accent)" id="pulpitToSchedule">0</div>
@@ -1738,7 +1744,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-126 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-127 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1956,6 +1962,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <option value="odplatna">💰 Usługa odpłatna</option>
       <option value="gwarancja">🛡️ Gwarancja</option>
       <option value="inne">Inne</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Płatność</label>
+    <select class="form-select" id="sPaid">
+      <option value="1">✅ Rozliczono</option>
+      <option value="0">⏳ Nie rozliczono</option>
     </select>
   </div>
   <div class="form-group">
@@ -2649,6 +2662,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
   <div id="remindList"></div>
   <button class="btn btn-secondary" onclick="closeModal('modalReminders')">Zamknij</button>
+</div>
+</div>
+
+<div class="modal-overlay" id="modalUnpaid">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">⏳ Do rozliczenia</div>
+  <div id="unpaidList"></div>
+  <button class="btn btn-secondary" onclick="closeModal('modalUnpaid')">Zamknij</button>
 </div>
 </div>
 
@@ -3670,6 +3692,9 @@ function renderPulpit() {
 
   const tsCount = (typeof toScheduleEntries !== 'undefined') ? toScheduleEntries.length : 0;
   document.getElementById('pulpitToScheduleCard').style.display = tsCount > 0 ? '' : 'none';
+  const upl = getUnpaidList();
+  document.getElementById('pulpitUnpaidCard').style.display = upl.length ? '' : 'none';
+  document.getElementById('pulpitUnpaidText').textContent = `Do rozliczenia: ${upl.length} · ${Math.round(upl.reduce((t, x) => t + unpaidAmount(x.s), 0))} zł`;
   document.getElementById('pulpitToSchedule').textContent = tsCount;
 
   const reorderN = (typeof magazyn !== 'undefined') ? magazyn.filter(needsReorder).length : 0;
@@ -4043,7 +4068,7 @@ function showDetail(id) {
     <div class="history-list">
       ${(c.services||[]).length ? [...(c.services||[])].reverse().map((s,i) => `
         <div class="history-item ${(s.protocolDate || s.buderusDate) ? 'has-proto' : ''}">
-          <div class="hi-date">${formatDate(s.date)}</div>
+          <div class="hi-date">${formatDate(s.date)}${isUnpaid(s) ? ` <span class="pay-badge" onclick="event.stopPropagation();togglePaid('${c.id}','${s.id}')">⏳ Nie rozliczono</span>` : (s.paid === true && (+s.cost||0)+(+s.parts||0) > 0 ? ` <span class="pay-badge ok" onclick="event.stopPropagation();togglePaid('${c.id}','${s.id}')">✅ rozliczono</span>` : '')}</div>
           <div class="hbtn-row">
             <button class="hbtn main" onclick="event.stopPropagation();openGenerateProtocol('${c.id}','${s.id}')"><span>🖊️</span>Protokół</button>
             <button class="hbtn" onclick="event.stopPropagation();openBuderusForm('${c.id}','${s.id}')"><span>📋</span>Druk Buderus</button>
@@ -4281,6 +4306,7 @@ function openAddService(id) {
 
   document.getElementById('sDate').value = localDateStr(new Date());
   document.getElementById('sType').value = 'konserwacja';
+  document.getElementById('sPaid').value = '1';
   document.getElementById('sTypeOther').value = '';
   document.getElementById('sTypeOtherWrap').style.display = 'none';
   document.getElementById('sBillingType').value = 'odplatna';
@@ -4348,6 +4374,7 @@ function saveService() {
     type: document.getElementById('sType').value || 'konserwacja',
     typeOther: document.getElementById('sType').value === 'inne' ? document.getElementById('sTypeOther').value.trim() : '',
     billingType: document.getElementById('sBillingType').value || 'odplatna',
+    paid: document.getElementById('sPaid').value !== '0',
     deviceOk: currentDeviceOk,
     desc: document.getElementById('sDesc').value.trim(),
     cost: document.getElementById('sCost').value,
@@ -6250,6 +6277,7 @@ function editService(clientId, serviceId) {
   document.getElementById('sTypeOther').value = s.typeOther || '';
   toggleTypeOther('sType', 'sTypeOtherWrap');
   document.getElementById('sBillingType').value = s.billingType || 'odplatna';
+  document.getElementById('sPaid').value = s.paid === false ? '0' : '1';
   setDeviceOk(s.deviceOk !== false);
   document.getElementById('sDesc').value = s.desc || '';
   document.getElementById('sCost').value = s.cost || '';
@@ -6316,6 +6344,7 @@ function updateService(clientId, serviceId) {
     type: document.getElementById('sType').value || 'konserwacja',
     typeOther: document.getElementById('sType').value === 'inne' ? document.getElementById('sTypeOther').value.trim() : '',
     billingType: document.getElementById('sBillingType').value || 'odplatna',
+    paid: document.getElementById('sPaid').value !== '0',
     deviceOk: currentDeviceOk,
     desc: document.getElementById('sDesc').value.trim(),
     cost: document.getElementById('sCost').value,
@@ -6579,6 +6608,7 @@ function openAddServiceFromCalendar() {
   setServiceModalMode(false);
   document.getElementById('sDate').value = localDateStr(new Date());
   document.getElementById('sType').value = 'konserwacja';
+  document.getElementById('sPaid').value = '1';
   document.getElementById('sTypeOther').value = '';
   document.getElementById('sTypeOtherWrap').style.display = 'none';
   document.getElementById('sBillingType').value = 'odplatna';
@@ -8289,7 +8319,7 @@ function zlTileHtml(clientObj, service) {
       <div style="flex:1;min-width:0">
         <div class="ag-name">${label}</div>
         ${addr ? `<div class="ag-addr">${addr}</div>` : ''}
-        <div style="margin-top:4px"><span class="zl-chip" style="background:${color}22;color:${color}">${typeName}</span>${hasProto ? '<span style="font-size:11px;color:var(--muted)">📄 protokół</span>' : ''}</div>
+        <div style="margin-top:4px"><span class="zl-chip" style="background:${color}22;color:${color}">${typeName}</span>${hasProto ? '<span style="font-size:11px;color:var(--muted)">📄 protokół</span>' : ''}${isUnpaid(service) ? ` <span class="pay-badge" onclick="event.stopPropagation();togglePaid('${clientObj.id}','${service.id}')">⏳ Nie rozliczono</span>` : ''}</div>
       </div>
       ${amount > 0 ? `<div style="font-family:var(--mono);font-weight:800;font-size:15px;color:var(--green);white-space:nowrap">${Math.round(amount * 100) / 100} zł</div>` : ''}
     </div>
@@ -8626,6 +8656,43 @@ function setRemindFilter(d) {
   remindDays = d;
   [['remF30', 30], ['remF0', 0], ['remF90', 90]].forEach(([id, v]) => document.getElementById(id).classList.toggle('active', v === d));
   renderReminders();
+}
+
+function isUnpaid(s) { return s.paid === false && (s.billingType || 'odplatna') === 'odplatna'; }
+function unpaidAmount(s) { const n = v => parseFloat(String(v || '').replace(',', '.')) || 0; return n(s.cost) + n(s.parts); }
+function getUnpaidList() {
+  const out = [];
+  clients.forEach(c => (c.services || []).forEach(s => { if (isUnpaid(s)) out.push({ c, s }); }));
+  return out.sort((a, b) => (a.s.date || '').localeCompare(b.s.date || ''));
+}
+function togglePaid(clientId, serviceId) {
+  const c = clients.find(x => x.id === clientId); if (!c) return;
+  const s = (c.services || []).find(x => x.id === serviceId); if (!s) return;
+  s.paid = s.paid === false;
+  save();
+  showToast(s.paid ? '✅ Oznaczono jako rozliczone' : '⏳ Oznaczono jako nierozliczone');
+  if (document.getElementById('modalUnpaid').classList.contains('open')) renderUnpaid();
+  renderPulpit();
+  if (document.getElementById('sec-zlecenia').classList.contains('active')) renderZlecenia();
+  if (document.getElementById('sec-detail').classList.contains('active')) showDetail(clientId);
+}
+function openUnpaid() { renderUnpaid(); openModal('modalUnpaid'); }
+function renderUnpaid() {
+  const list = getUnpaidList();
+  const el = document.getElementById('unpaidList');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div><div class="empty-title">Wszystko rozliczone</div></div>'; return; }
+  const total = list.reduce((t, x) => t + unpaidAmount(x.s), 0);
+  el.innerHTML = `<div style="font-size:13px;color:var(--muted);margin-bottom:10px">Razem do odebrania: <b style="color:#f59e0b;font-family:var(--mono)">${Math.round(total)} zł</b></div>` + list.map(x => {
+    const c = x.c, s = x.s, amt = unpaidAmount(s);
+    return `<div style="background:var(--surface2);border-radius:12px;padding:12px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:700;font-size:15px">${c.clientType === 'firma' && c.companyName ? c.companyName : c.name}</div><div style="font-family:var(--mono);font-weight:800;color:#f59e0b">${amt ? Math.round(amt * 100) / 100 + ' zł' : '—'}</div></div>
+      <div style="font-size:12px;color:var(--muted);margin:2px 0 8px">${formatDate(s.date)}${s.desc ? ' · ' + String(s.desc).replace(/</g, '&lt;').slice(0, 60) : ''}</div>
+      <div style="display:flex;gap:8px">
+        <button class="io-btn" style="flex:1;justify-content:center;background:var(--green);padding:10px" onclick="togglePaid('${c.id}','${s.id}')">✅ Rozliczono</button>
+        ${c.phone ? `<button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="window.location='tel:${c.phone}'">📞</button>` : ''}
+        <button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="closeModal('modalUnpaid');showDetail('${c.id}')">👤</button>
+      </div></div>`;
+  }).join('');
 }
 
 function openReminders() { setRemindFilter(remindDays); openModal('modalReminders'); }
