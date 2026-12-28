@@ -1299,7 +1299,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div id="fabItems" style="display:none;position:fixed;right:20px;bottom:148px;z-index:151;flex-direction:column;gap:10px;align-items:flex-end">
   <button class="fab-item" onclick="toggleFabMenu(false);openAddPart()"><span>📦</span> Dodaj część</button>
   <button class="fab-item" onclick="toggleFabMenu(false);openAddClient()"><span>👤</span> Nowy klient</button>
-  <button class="fab-item" onclick="toggleFabMenu(false);openAppointmentForm(localDateStr(new Date()),'',null)"><span>🔧</span> Nowa wizyta</button>
+  <button class="fab-item" onclick="toggleFabMenu(false);openAppointmentForm((document.getElementById('sec-wizyty').classList.contains('active') && selectedWizDay) || localDateStr(new Date()),'',null)"><span>🔧</span> Nowa wizyta</button>
 </div>
 <button class="fab" id="fab" onclick="toggleFabMenu()">+</button>
 
@@ -1764,7 +1764,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-129 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-130 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -2081,7 +2081,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal">
   <div class="modal-handle"></div>
   <div class="modal-title">📅 Zaplanowana wizyta</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:12px" id="apDateTimeLabel"></div>
+  <div id="apDateTimeLabel" style="display:none"></div>
+  <div class="form-row" style="margin-bottom:12px">
+    <div class="form-group" style="margin-bottom:0"><label class="form-label">Dzień</label><input class="form-input" id="apDate" type="date"></div>
+    <div class="form-group" style="margin-bottom:0"><label class="form-label">Godzina</label><input class="form-input" id="apTime" type="time"></div>
+  </div>
 
   <div class="form-group">
     <label class="form-label">Klient (opcjonalnie - wybierz z listy)</label>
@@ -4810,7 +4814,8 @@ function renderWizAgenda() {
           ${st !== 'wykonana' ? `<button style="background:var(--green);border-color:var(--green);color:#fff" onclick="event.stopPropagation();finishAppointment('${a.id}')">✅ Wykonana</button>` : ''}
         </div></div>`;
     }).join('');
-    return `<div class="ag-day ${ds === sel ? 'sel' : ''}">${title}</div>${body}`;
+    const addBtn = ds === sel ? `<button class="io-btn" style="width:100%;justify-content:center;background:var(--accent);margin:2px 0 10px" onclick="openAppointmentForm('${ds}','',null)"><span class="io-icon">➕</span> Dodaj wizytę w tym dniu</button>` : '';
+    return `<div class="ag-day ${ds === sel ? 'sel' : ''}">${title}</div>${body}${addBtn}`;
   }).join('');
 }
 
@@ -4948,10 +4953,17 @@ function setApStatus(status) {
   document.getElementById('apStatusWykonanaBtn').classList.toggle('active', status === 'wykonana');
 }
 
+// Pierwsza wolna pełna godzina (8:00–18:00) w danym dniu wśród wizyt z kalendarza
+function apSuggestTime(dateStr) {
+  const used = new Set(appointments.filter(a => a.date === dateStr).map(a => (a.time || '').slice(0, 2)));
+  for (let h = 8; h <= 18; h++) { const hh = String(h).padStart(2, '0'); if (!used.has(hh)) return hh + ':00'; }
+  return '08:00';
+}
 function openAppointmentForm(dateStr, timeStr, apptId) {
   editingAppointment = { date: dateStr, time: timeStr, id: apptId };
   const appt = apptId ? appointments.find(a => a.id === apptId) : null;
-  document.getElementById('apDateTimeLabel').textContent = `${formatDate(dateStr)} · godz. ${timeStr}`;
+  document.getElementById('apDate').value = dateStr || localDateStr(new Date());
+  document.getElementById('apTime').value = timeStr || (appt && appt.time) || apSuggestTime(dateStr || localDateStr(new Date()));
   document.getElementById('apClientSearch').value = '';
   document.getElementById('apName').value = appt && !appt.clientId ? (appt.name || '') : '';
   document.getElementById('apPhone').value = appt ? (appt.phone || '') : '';
@@ -5032,7 +5044,7 @@ async function findBestDateByLocation() {
 
 function pickSuggestedDate(dateStr) {
   editingAppointment.date = dateStr;
-  document.getElementById('apDateTimeLabel').textContent = `${formatDate(dateStr)} · godz. ${editingAppointment.time}`;
+  document.getElementById('apDate').value = dateStr;
   showToast('✅ Termin wybrany - zapisz wizytę poniżej');
 }
 
@@ -5087,9 +5099,13 @@ function saveAppointment() {
     showToast('Wybierz klienta z listy albo wpisz imię i nazwisko', true);
     return;
   }
-  const { date, time, id } = editingAppointment;
+  const id = editingAppointment.id;
+  const date = document.getElementById('apDate').value || editingAppointment.date;
+  const time = document.getElementById('apTime').value || apSuggestTime(date);
   if (id) {
     const appt = appointments.find(a => a.id === id);
+    appt.date = date;
+    appt.time = time;
     appt.clientId = selectedApClientId;
     appt.name = name;
     appt.phone = phone;
@@ -5111,7 +5127,7 @@ function saveAppointmentAndAddService() {
     showToast('Wybierz klienta z listy, żeby dodać dla niego serwis', true);
     return;
   }
-  const { date } = editingAppointment;
+  const date = document.getElementById('apDate').value || editingAppointment.date;
   const note = document.getElementById('apNote').value.trim();
   const clientId = selectedApClientId;
   saveAppointment();
