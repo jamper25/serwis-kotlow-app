@@ -1363,6 +1363,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <span class="search-icon" style="font-size:22px;left:16px">🔍</span>
     <input class="search-input" id="searchInput" style="padding:15px 16px 15px 52px;font-size:17px;font-weight:600;border:1.5px solid var(--blue);border-radius:14px" placeholder="Szukaj klienta, adresu, kotła..." oninput="renderClients()">
   </div>
+  <button class="io-btn" onclick="openVisitSearch()" style="width:100%;justify-content:center;background:var(--blue);margin-bottom:12px"><span class="io-icon">🔎</span> Szukaj w wizytach (rodzaj, rok…)</button>
   <!-- Widok główny: foldery -->
   <div id="clientFolders" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"></div>
   <!-- Widok folderu -->
@@ -1670,6 +1671,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div class="sms-card">
+    <div class="sms-title">🔒 RODO — klauzula informacyjna</div>
+    <div class="sms-desc">Ten tekst drukuje się na dole protokołu i wyceny. Znaczniki {firma}, {adres}, {telefon}, {email} są podmieniane danymi firmy. Zostaw puste, żeby użyć tekstu standardowego. To tekst wzorcowy, nie porada prawna.</div>
+    <textarea class="form-input" id="rodoClauseInput" rows="7" style="margin:8px 0;font-size:13px" placeholder="Zostaw puste = tekst standardowy"></textarea>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveRodoClause()">💾 Zapisz</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('rodoClauseInput').value=RODO_DEFAULT;saveRodoClause()">↩ Standardowy</button>
+    </div>
+  </div>
+
+  <div class="sms-card">
     <div class="sms-title">📇 Klienci bez numeru telefonu</div>
     <div class="sms-desc">Eksportuj listę klientów, u których nie ma zapisanego żadnego numeru telefonu (przydatne do uzupełnienia braków w bazie).</div>
     <button class="io-btn" onclick="exportClientsWithoutPhone()" style="margin-top:8px">
@@ -1753,7 +1764,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-128 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-129 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -1805,6 +1816,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="form-group">
     <label class="form-label">Email klienta</label>
     <input class="form-input" id="fEmail" type="email" placeholder="opcjonalny">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Zgoda na kontakt (RODO)</label>
+    <select class="form-select" id="fConsent">
+      <option value="">— nie zapisano —</option>
+      <option value="tak">✅ Klient zgodził się na kontakt w sprawie przeglądów (SMS/telefon)</option>
+      <option value="nie">⛔ Klient NIE wyraża zgody na kontakt</option>
+    </select>
   </div>
 
   <div class="form-section">Adres</div>
@@ -1974,6 +1994,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <option value="inne">Inne</option>
     </select>
   </div>
+  <div id="prevRecoBox" style="display:none;background:var(--surface2);border:1.5px solid var(--red);border-radius:12px;padding:12px;margin-bottom:14px"></div>
+
   <div class="form-group">
     <label class="form-label">Płatność</label>
     <select class="form-select" id="sPaid">
@@ -2675,6 +2697,81 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </div>
 </div>
 
+<div class="modal-overlay" id="modalVisitSearch">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">🔎 Szukaj w wizytach</div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Rodzaj</label>
+      <select class="form-select" id="vsType" onchange="runVisitSearch()">
+        <option value="all">Wszystkie</option>
+        <option value="konserwacja">🟢 Konserwacja</option>
+        <option value="awaria">🔴 Naprawa</option>
+        <option value="uruchomienie">🔵 Pierwsze uruchomienie</option>
+        <option value="przedluzenie">🟡 Przedłużenie gwarancji</option>
+        <option value="inne">⚪ Inne</option>
+      </select></div>
+    <div class="form-group"><label class="form-label">Rok</label><select class="form-select" id="vsYear" onchange="runVisitSearch()"></select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Miesiąc</label>
+      <select class="form-select" id="vsMonth" onchange="runVisitSearch()">
+        <option value="">Cały rok</option><option value="0">Styczeń</option><option value="1">Luty</option><option value="2">Marzec</option><option value="3">Kwiecień</option><option value="4">Maj</option><option value="5">Czerwiec</option><option value="6">Lipiec</option><option value="7">Sierpień</option><option value="8">Wrzesień</option><option value="9">Październik</option><option value="10">Listopad</option><option value="11">Grudzień</option>
+      </select></div>
+    <div class="form-group"><label class="form-label">Płatność</label>
+      <select class="form-select" id="vsPaid" onchange="runVisitSearch()"><option value="all">Wszystkie</option><option value="unpaid">⏳ Nierozliczone</option></select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Miejscowość</label><input class="form-input" id="vsCity" placeholder="np. Zakroczym" oninput="runVisitSearch()"></div>
+    <div class="form-group"><label class="form-label">Kocioł / model</label><input class="form-input" id="vsModel" placeholder="np. GB072" oninput="runVisitSearch()"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Użyta część</label><input class="form-input" id="vsPart" placeholder="np. pompa, elektroda" oninput="runVisitSearch()"></div>
+  <div id="vsSummary" style="font-size:13px;color:var(--muted);margin:4px 0 10px"></div>
+  <div id="vsResults" style="max-height:42vh;overflow-y:auto"></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button class="btn btn-primary" style="flex:1" onclick="exportVisitSearch()">📤 Wyślij listę (CSV)</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('modalVisitSearch')">Zamknij</button>
+  </div>
+</div>
+</div>
+
+<div class="modal-overlay" id="modalQuote">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">💬 Wycena</div>
+  <div id="qClientLabel" style="font-weight:700;margin-bottom:10px"></div>
+  <div class="form-group">
+    <label class="form-label">Ważna do</label>
+    <input class="form-input" id="qValid" type="date">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Pozycje</label>
+    <div id="qItems"></div>
+    <input class="form-input" id="qPartSearch" type="text" placeholder="🔍 Dodaj z magazynu (nazwa lub nr)..." oninput="qSearchParts()" style="margin-top:8px">
+    <div id="qPartList" style="margin-top:6px;max-height:150px;overflow-y:auto"></div>
+    <button class="btn btn-secondary" style="width:100%;margin-top:6px" onclick="qAddItem()">➕ Własna pozycja</button>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Robocizna / dojazd (zł)</label>
+    <input class="form-input" id="qLabor" type="number" inputmode="decimal" placeholder="0" oninput="qTotal()">
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;background:var(--surface2);border-radius:12px;padding:12px 14px;margin-bottom:14px">
+    <span style="font-weight:700">Razem do zapłaty</span><span id="qTotalVal" style="font-family:var(--mono);font-size:22px;font-weight:800;color:var(--green)">0 zł</span>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Uwagi</label>
+    <textarea class="form-input" id="qNotes" rows="2" placeholder="np. termin realizacji, gwarancja na część"></textarea>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Podpis klienta = akceptacja wyceny (opcjonalnie)</label>
+    <canvas id="qSigCanvas" width="600" height="200" style="width:100%;height:150px;background:#fff;border-radius:10px;touch-action:none"></canvas>
+    <button class="btn btn-secondary" style="width:100%;margin-top:6px" onclick="qSigClear()">🧹 Wyczyść podpis</button>
+  </div>
+  <button class="btn btn-primary" onclick="quoteGenerate()">📄 Zapisz i wyślij PDF</button>
+  <button class="btn btn-secondary" style="margin-top:8px" onclick="closeModal('modalQuote')">Anuluj</button>
+</div>
+</div>
+
 <div class="modal-overlay" id="modalUnpaid">
 <div class="modal">
   <div class="modal-handle"></div>
@@ -3200,6 +3297,7 @@ function buildBackupObject() {
     magazynHistoria: (typeof magazynHistoria !== 'undefined') ? magazynHistoria : [],
     companyInfo: JSON.parse(localStorage.getItem('company_info') || '{}'),
     recommendations: JSON.parse(localStorage.getItem('standard_recommendations') || '[]'),
+    rodoClause: localStorage.getItem('rodo_clause') || '',
     toSchedule: (typeof toScheduleEntries !== 'undefined') ? toScheduleEntries : [],
     version: '2.3'
   };
@@ -4059,6 +4157,7 @@ function showDetail(id) {
       ${(c.street || c.city) ? `<button class="action-btn" style="border-color:var(--amber)44;color:var(--amber);background:var(--amber)11" onclick="openClientMap('${c.id}')">🗺 Mapa</button>` : ''}
       <button class="action-btn edit" onclick="openEditClient('${c.id}')">✏️ Edytuj</button>
       <button class="action-btn service" onclick="openAddService('${c.id}')">🔧 Wizyta serwisowa</button>
+      <button class="action-btn" style="border-color:var(--blue)44;color:var(--blue);background:var(--blue)11" onclick="openQuote('${c.id}')">💬 Wycena</button>
       <button class="action-btn" style="border-color:var(--red)44;color:var(--red);background:var(--red)11" onclick="deleteClientConfirm('${c.id}')">🗑 Usuń</button>
     </div>
 
@@ -4072,6 +4171,7 @@ function showDetail(id) {
       <div class="zl-sum-card"><div class="zl-sum-num" style="color:var(--accent)">${allTotal} zł</div><div class="zl-sum-label">Łącznie</div></div>
     </div>` : ''}
 
+    ${renderQuotesBox(c)}
     <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">
       Historia serwisów (${(c.services||[]).length})
     </div>
@@ -4134,6 +4234,7 @@ function openAddClient() {
     document.getElementById(id).value = '';
   });
   document.getElementById('fInterval').value = '12';
+  document.getElementById('fConsent').value = '';
   setClientType('osoba');
   openModal('modalClient');
 }
@@ -4148,6 +4249,7 @@ function openEditClient(id) {
   document.getElementById('fPhone').value = c.phone || '';
   document.getElementById('fPhone2').value = c.phone2 || '';
   document.getElementById('fEmail').value = c.email || '';
+  document.getElementById('fConsent').value = c.consentContact || '';
   document.getElementById('fStreet').value = c.street || '';
   document.getElementById('fZip').value = c.zip || '';
   document.getElementById('fCity').value = c.city || '';
@@ -4255,8 +4357,13 @@ function saveClient() {
     lastService: document.getElementById('fLastService').value,
     nextService: document.getElementById('fNextService').value,
     interval: document.getElementById('fInterval').value,
+    consentContact: document.getElementById('fConsent').value,
     notes: document.getElementById('fNotes').value.trim(),
   };
+  {
+    const prev = editingClientId ? clients.find(x => x.id === editingClientId) : null;
+    data.consentDate = data.consentContact ? ((prev && prev.consentContact === data.consentContact && prev.consentDate) || localDateStr(new Date())) : '';
+  }
 
   if (editingClientId) {
     const idx = clients.findIndex(x => x.id === editingClientId);
@@ -4331,6 +4438,7 @@ function openAddService(id) {
   document.getElementById('sPartSearchList').innerHTML = '';
   renderSelectedServiceParts();
   
+  initPrevReco(id, null, null);
   const c = clients.find(x => x.id === id);
   if (c) {
     // Wyświetl nazwę klienta w polu wyszukiwania
@@ -4392,6 +4500,7 @@ function saveService() {
     notes: document.getElementById('sNotes').value.trim(),
     photo: currentPhotoData || null,
     partsUsed: selectedServiceParts.slice(),
+    prevReco: currentPrevReco.slice(),
   });
   if (selectedServiceParts.length) applyPartsUsage(selectedServiceParts, c.name);
   const nextService = document.getElementById('sNextService').value;
@@ -4848,6 +4957,16 @@ function openAppointmentForm(dateStr, timeStr, apptId) {
   document.getElementById('apPhone').value = appt ? (appt.phone || '') : '';
   document.getElementById('apNote').value = appt ? (appt.note || '') : '';
   selectedApClientId = appt ? (appt.clientId || null) : null;
+  if (!appt && pendingApClientId) {
+    const pc = clients.find(x => x.id === pendingApClientId);
+    pendingApClientId = null;
+    if (pc) {
+      selectedApClientId = pc.id;
+      document.getElementById('apClientSearch').value = pc.name;
+      document.getElementById('apPhone').value = pc.phone || '';
+      document.getElementById('apNote').value = 'Przegląd';
+    }
+  }
   setApStatus(appt ? (appt.status || 'zaplanowana') : 'zaplanowana');
   renderApClientList('');
   document.getElementById('apDeleteBtn').style.display = appt ? '' : 'none';
@@ -5493,7 +5612,7 @@ function filterServiceClients() {
   
   list.innerHTML = filtered.map(c => `
     <div style="padding:10px;background:var(--surface);border-radius:8px;margin-bottom:6px;cursor:pointer;border:2px solid ${currentClientId === c.id ? 'var(--green)' : 'var(--border)'};transition:all .2s" 
-      onclick="currentClientId='${c.id}';document.getElementById('sClientSearch').value='${c.name}';document.getElementById('sClientList').innerHTML='';updateSuggestedNextService();showToast('✅ Wybrany: ${c.name}')">
+      onclick="pickServiceClient('${c.id}')">
       <div style="font-weight:600">${c.name}</div>
       <div style="font-size:11px;color:var(--muted)">${c.street || ''} ${c.zip || ''} ${c.city || ''} · ${c.phone || ''}</div>
     </div>
@@ -6034,6 +6153,19 @@ async function confirmGenerateProtocol() {
     });
   }
 
+  // Realizacja zaleceń z poprzedniej wizyty
+  if (s.prevReco && s.prevReco.length) {
+    const items = s.prevReco.map(x => (x.done ? '✔ ' : '✘ ') + x.text + (x.done ? ' — wykonano' : ' — nie wykonano'));
+    innerY = card('REALIZACJA ZALECEŃ Z POPRZEDNIEJ WIZYTY', 58 + blockHeight(items, '18px sans-serif', 27, 7) + 14);
+    ctx.font = '18px sans-serif';
+    ctx.fillStyle = TXT_BLACK;
+    let py2 = innerY;
+    items.forEach(t => {
+      const l = wrapCanvasText(ctx, t, PAD + 10, py2, TW, 27);
+      py2 += l * 27 + 7;
+    });
+  }
+
   // Zalecenia dla klienta (czerwone)
   if (s.recommendations && s.recommendations.length) {
     const recItems = s.recommendations.map(r => '• ' + r);
@@ -6176,7 +6308,11 @@ async function confirmGenerateProtocol() {
     ctx.drawImage(sigImg, PAD + 10, innerY, sigImgWidth, sigImgHeight);
     ctx.restore();
   }
-
+  {
+    const rh = rodoBlockHeight(ctx, W - 2 * PAD);
+    drawRodoBlock(ctx, PAD, y + 8, W - 2 * PAD);
+    y += rh + 24;
+  }
 
   // Przycinamy canvas do faktycznie użytej wysokości
   const finalCanvas = document.createElement('canvas');
@@ -6282,6 +6418,7 @@ function editService(clientId, serviceId) {
   
   // Wypełnij formularz danymi serwisu
   document.getElementById('sClientSearch').value = c.name;
+  initPrevReco(clientId, s.prevReco, serviceId, s.date);
   document.getElementById('sDate').value = s.date;
   document.getElementById('sType').value = s.type || 'konserwacja';
   document.getElementById('sTypeOther').value = s.typeOther || '';
@@ -6347,7 +6484,7 @@ function updateService(clientId, serviceId) {
   // Zwróć na stan części z poprzedniej wersji tego serwisu, potem odejmij nowo wybrane
   if (oldService.partsUsed && oldService.partsUsed.length) reversePartsUsage(oldService.partsUsed);
 
-  c.services[sIdx] = {
+  c.services[sIdx] = Object.assign({}, oldService, {
     id: serviceId,
     date: newDate,
     time,
@@ -6362,7 +6499,8 @@ function updateService(clientId, serviceId) {
     notes: document.getElementById('sNotes').value.trim(),
     photo: photo,
     partsUsed: selectedServiceParts.slice(),
-  };
+    prevReco: currentPrevReco.slice(),
+  });
   if (selectedServiceParts.length) applyPartsUsage(selectedServiceParts, c.name);
   recalcLastService(c);
   
@@ -6570,6 +6708,7 @@ function importBackup(input) {
           saveMagazynHistoria();
         }
         // Dane firmy i zalecenia - przywracamy tylko jeśli u nas jeszcze puste (nie nadpisujemy świeżo wpisanych)
+        if (backup.rodoClause && !localStorage.getItem('rodo_clause')) localStorage.setItem('rodo_clause', backup.rodoClause);
         if (backup.companyInfo && Object.keys(backup.companyInfo).length && !localStorage.getItem('company_info')) {
           localStorage.setItem('company_info', JSON.stringify(backup.companyInfo));
         }
@@ -6613,6 +6752,7 @@ function importBackup(input) {
 // ══════════════════════════════════════════════════
 function openAddServiceFromCalendar() {
   currentClientId = null;
+  currentPrevReco = []; renderPrevReco();
   const oldEditBtns = document.querySelector('#modalService #editServiceBtns');
   if (oldEditBtns) oldEditBtns.remove();
   setServiceModalMode(false);
@@ -6750,6 +6890,39 @@ let magazynHistoria = JSON.parse(localStorage.getItem('serwis_magazyn_historia')
 let editingPartId = null;
 let magazynFilter = 'all';
 let selectedServiceParts = [];
+let currentPrevReco = [];
+// Zalecenia z poprzedniej wizyty klienta -> lista do odhaczenia w nowej wizycie
+function findPrevRecommendations(clientId, beforeDate, excludeServiceId) {
+  const c = clients.find(x => x.id === clientId); if (!c) return null;
+  const list = (c.services || []).filter(sv => sv.id !== excludeServiceId && sv.recommendations && sv.recommendations.length && (!beforeDate || sv.date <= beforeDate))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return list[0] || null;
+}
+function pickServiceClient(id) {
+  const c = clients.find(x => x.id === id); if (!c) return;
+  currentClientId = id;
+  document.getElementById('sClientSearch').value = c.name;
+  document.getElementById('sClientList').innerHTML = '';
+  initPrevReco(id, null, null);
+  updateSuggestedNextService();
+  showToast('✅ Wybrany: ' + c.name);
+}
+function initPrevReco(clientId, existing, excludeServiceId, beforeDate) {
+  if (existing && existing.length) currentPrevReco = existing.map(x => ({ text: x.text, done: !!x.done, from: x.from || '' }));
+  else {
+    const prev = findPrevRecommendations(clientId, beforeDate || null, excludeServiceId);
+    currentPrevReco = prev ? prev.recommendations.map(t => ({ text: t, done: false, from: prev.date })) : [];
+  }
+  renderPrevReco();
+}
+function renderPrevReco() {
+  const box = document.getElementById('prevRecoBox');
+  if (!currentPrevReco.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  const from = currentPrevReco[0].from;
+  box.innerHTML = `<div style="font-size:13px;font-weight:800;color:var(--red);margin-bottom:8px">📌 Zalecenia z poprzedniej wizyty${from ? ' (' + formatDate(from) + ')' : ''} — odhacz wykonane</div>` +
+    currentPrevReco.map((x, i) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border);cursor:pointer"><input type="checkbox" ${x.done ? 'checked' : ''} onchange="currentPrevReco[${i}].done=this.checked" style="width:22px;height:22px;margin-top:1px;flex:0 0 22px"><span style="font-size:14px;line-height:1.35">${String(x.text).replace(/</g, '&lt;')}</span></label>`).join('');
+}
 
 function saveMagazyn() { localStorage.setItem('serwis_magazyn', JSON.stringify(magazyn)); }
 function saveMagazynHistoria() { localStorage.setItem('serwis_magazyn_historia', JSON.stringify(magazynHistoria)); }
@@ -7475,6 +7648,37 @@ function loadThemeUI() {
   if (lightBtn) lightBtn.classList.toggle('active', theme === 'light');
 }
 
+const RODO_DEFAULT = 'Administratorem danych osobowych jest {firma}, {adres}, tel. {telefon}, e-mail {email}. Dane (imię i nazwisko, adres, telefon, dane urządzenia, historia wizyt) przetwarzamy w celu wykonania usługi serwisowej i prowadzenia dokumentacji (art. 6 ust. 1 lit. b RODO), wypełnienia obowiązków prawnych, w tym rachunkowych (lit. c), oraz ustalenia, dochodzenia lub obrony roszczeń (lit. f). Kontakt telefoniczny/SMS w sprawie kolejnych przeglądów odbywa się za zgodą klienta (lit. a), którą można w każdej chwili wycofać. Dane przechowujemy przez czas niezbędny do realizacji usługi, okres gwarancji i przedawnienia roszczeń oraz wymagany przepisami podatkowymi. Przysługuje Pani/Panu prawo dostępu do danych, sprostowania, usunięcia, ograniczenia przetwarzania, sprzeciwu, przenoszenia danych oraz wniesienia skargi do Prezesa UODO. Podanie danych jest dobrowolne, ale niezbędne do wykonania usługi.';
+function getRodoText() {
+  const ci = getCompanyInfo();
+  const t = localStorage.getItem('rodo_clause') || RODO_DEFAULT;
+  return t.replace(/\{firma\}/g, ci.name).replace(/\{adres\}/g, ci.address).replace(/\{telefon\}/g, ci.phone).replace(/\{email\}/g, ci.email);
+}
+function saveRodoClause() {
+  const v = document.getElementById('rodoClauseInput').value.trim();
+  if (!v || v === RODO_DEFAULT) localStorage.removeItem('rodo_clause'); else localStorage.setItem('rodo_clause', v);
+  showToast('✅ Klauzula zapisana');
+}
+// Rysuje klauzulę RODO małą czcionką na canvasie; zwraca nową współrzędną y
+function drawRodoBlock(ctx, x, y, w) {
+  ctx.font = '13px sans-serif'; ctx.fillStyle = '#6b7280';
+  const words = ('Klauzula informacyjna RODO: ' + getRodoText()).split(' ');
+  let line = '';
+  words.forEach(wd => {
+    const test = line ? line + ' ' + wd : wd;
+    if (ctx.measureText(test).width > w && line) { ctx.fillText(line, x, y); y += 18; line = wd; } else line = test;
+  });
+  if (line) { ctx.fillText(line, x, y); y += 18; }
+  return y;
+}
+function rodoBlockHeight(ctx, w) {
+  ctx.font = '13px sans-serif';
+  const words = ('Klauzula informacyjna RODO: ' + getRodoText()).split(' ');
+  let line = '', n = 0;
+  words.forEach(wd => { const test = line ? line + ' ' + wd : wd; if (ctx.measureText(test).width > w && line) { n++; line = wd; } else line = test; });
+  return (n + 1) * 18;
+}
+
 function saveCompanyInfo() {
   const info = {
     name: document.getElementById('companyName').value.trim(),
@@ -7513,6 +7717,7 @@ function exportClientsWithoutPhone() {
 }
 
 function loadCompanyInfoUI() {
+  document.getElementById('rodoClauseInput').value = localStorage.getItem('rodo_clause') || RODO_DEFAULT;
   companyInfoExpanded = false;
   document.getElementById('companyInfoSectionBody').style.display = 'none';
   document.getElementById('companyInfoToggleArrow').textContent = '▼';
@@ -8657,7 +8862,7 @@ function getRemindList(days, withOverdue) {
   const booked = new Set(appointments.filter(a => a.date >= today && a.clientId).map(a => a.clientId));
   const out = [];
   clients.forEach(c => {
-    if (!c.phone || booked.has(c.id)) return;
+    if (!c.phone || booked.has(c.id) || c.consentContact === 'nie') return;
     const due = clientDueDate(c);
     if (!due) return;
     const left = Math.round((new Date(due).getTime() - t0) / 86400000);
@@ -8675,6 +8880,258 @@ function setRemindFilter(d) {
   remindDays = d;
   [['remF30', 30], ['remF0', 0], ['remF90', 90]].forEach(([id, v]) => document.getElementById(id).classList.toggle('active', v === d));
   renderReminders();
+}
+
+// ══════════════════════════════════════════════════
+// WYCENA NA MIEJSCU (z podpisem klienta)
+// ══════════════════════════════════════════════════
+let quoteClientId = null, qItems = [], qSigDirty = false, qSigDown = false, qSigInit = false;
+const QUOTE_STATUS = { oczekuje: ['⏳ Oczekuje', '#f59e0b'], zaakceptowana: ['✅ Zaakceptowana', '#22c55e'], odrzucona: ['❌ Odrzucona', '#ef4444'] };
+function qNum(v) { return parseFloat(String(v || '').replace(',', '.')) || 0; }
+function qFmt(v) { return (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' zł'; }
+function openQuote(clientId) {
+  const c = clients.find(x => x.id === clientId); if (!c) return;
+  quoteClientId = clientId; qItems = [];
+  document.getElementById('qClientLabel').textContent = '👤 ' + (c.clientType === 'firma' && c.companyName ? c.companyName : c.name);
+  const v = new Date(); v.setDate(v.getDate() + 14);
+  document.getElementById('qValid').value = localDateStr(v);
+  document.getElementById('qLabor').value = '';
+  document.getElementById('qNotes').value = '';
+  document.getElementById('qPartSearch').value = ''; document.getElementById('qPartList').innerHTML = '';
+  qRender(); qSigSetup(); qTotal();
+  openModal('modalQuote');
+}
+function qAddItem(name, price, partId) {
+  qItems.push({ name: name || '', qty: 1, price: price || 0, partId: partId || null });
+  qRender(); qTotal();
+}
+function qRender() {
+  document.getElementById('qItems').innerHTML = qItems.map((it, i) => `<div style="background:var(--surface2);border-radius:10px;padding:8px;margin-bottom:6px">
+    <div style="display:flex;gap:6px;margin-bottom:6px"><input class="form-input" value="${String(it.name).replace(/"/g, '&quot;')}" placeholder="Nazwa" oninput="qItems[${i}].name=this.value" style="flex:1"><button onclick="qItems.splice(${i},1);qRender();qTotal()" style="flex:0 0 44px;border:none;border-radius:8px;background:var(--red);color:#fff;font-size:16px">✕</button></div>
+    <div style="display:flex;gap:6px;align-items:center"><input class="form-input" type="number" inputmode="decimal" value="${it.qty}" oninput="qItems[${i}].qty=qNum(this.value);qTotal()" style="width:70px"><span style="color:var(--muted)">szt. ×</span><input class="form-input" type="number" inputmode="decimal" value="${it.price}" oninput="qItems[${i}].price=qNum(this.value);qTotal()" style="flex:1"><span style="color:var(--muted)">zł</span></div></div>`).join('');
+}
+function qTotal() {
+  const t = qItems.reduce((a, it) => a + qNum(it.qty) * qNum(it.price), 0) + qNum(document.getElementById('qLabor').value);
+  document.getElementById('qTotalVal').textContent = qFmt(t);
+  return t;
+}
+function qSearchParts() {
+  const q = document.getElementById('qPartSearch').value.trim().toLowerCase();
+  const el = document.getElementById('qPartList');
+  if (!q) { el.innerHTML = ''; return; }
+  const res = magazyn.filter(p => (p.name || '').toLowerCase().includes(q) || (p.number || '').toLowerCase().includes(q)).slice(0, 6);
+  el.innerHTML = res.map(p => `<div style="padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:4px;cursor:pointer" onclick="qAddItem('${String(p.name).replace(/'/g, "\\'")}',${qNum(p.priceGross)},'${p.id}');document.getElementById('qPartSearch').value='';document.getElementById('qPartList').innerHTML=''"><div style="font-weight:600;font-size:14px">${p.name}</div><div style="font-size:12px;color:var(--muted)">${p.number || ''} · ${qFmt(qNum(p.priceGross))} · stan ${p.qty}</div></div>`).join('') || '<div style="color:var(--muted);font-size:13px;padding:6px">Brak w magazynie — użyj „Własna pozycja”</div>';
+}
+function qSigClear() {
+  const cv = document.getElementById('qSigCanvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); qSigDirty = false;
+}
+function qSigSetup() {
+  const cv = document.getElementById('qSigCanvas'), ctx = cv.getContext('2d');
+  qSigClear();
+  if (qSigInit) return; qSigInit = true;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); qSigDown = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.strokeStyle = '#0b1f6e'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y + 0.1); ctx.stroke(); qSigDirty = true; });
+  cv.addEventListener('pointermove', e => { if (!qSigDown) return; e.preventDefault(); const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); });
+  const up = () => { qSigDown = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+function nextQuoteNr(dateStr) {
+  const y = (dateStr || localDateStr(new Date())).slice(0, 4);
+  let n = 0;
+  clients.forEach(c => (c.quotes || []).forEach(q => { if ((q.date || '').slice(0, 4) === y) n++; }));
+  return `WYC/${y}/${String(n + 1).padStart(3, '0')}`;
+}
+// Rysuje wycenę na canvasie (szerokość 1000 px), zwraca canvas przycięty do treści
+async function renderQuoteCanvas(c, q) {
+  const W = 1000, PAD = 50, TW = W - 2 * PAD;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 3600;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, cv.height);
+  const ci = getCompanyInfo();
+  let y = 60;
+  ctx.fillStyle = '#0b1f6e'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(ci.name, PAD, y); y += 30;
+  ctx.fillStyle = '#4b5563'; ctx.font = '17px sans-serif';
+  ctx.fillText(ci.address, PAD, y); y += 24;
+  ctx.fillText(`NIP ${ci.nip} · tel. ${ci.phone} · ${ci.email}`, PAD, y); y += 16;
+  ctx.fillStyle = '#0b1f6e'; ctx.fillRect(PAD, y, TW, 3); y += 44;
+  ctx.fillStyle = '#111'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('WYCENA ' + q.nr, PAD, y); y += 32;
+  ctx.fillStyle = '#4b5563'; ctx.font = '17px sans-serif';
+  ctx.fillText(`Data: ${formatDate(q.date)}   ·   Ważna do: ${formatDate(q.validUntil)}`, PAD, y); y += 40;
+  // klient
+  const name = c.clientType === 'firma' && c.companyName ? c.companyName : c.name;
+  ctx.fillStyle = '#111'; ctx.font = 'bold 21px sans-serif'; ctx.fillText('Dla: ' + name, PAD, y); y += 26;
+  ctx.fillStyle = '#4b5563'; ctx.font = '17px sans-serif';
+  const addr = [c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  if (addr) { ctx.fillText(addr, PAD, y); y += 24; }
+  if (c.phone) { ctx.fillText('tel. ' + c.phone, PAD, y); y += 24; }
+  if (c.boilerModel) { ctx.fillText('Urządzenie: ' + c.boilerModel, PAD, y); y += 24; }
+  y += 18;
+  // tabela
+  ctx.fillStyle = '#eef2ff'; ctx.fillRect(PAD, y, TW, 40);
+  ctx.fillStyle = '#374151'; ctx.font = 'bold 16px sans-serif';
+  ctx.fillText('Lp', PAD + 10, y + 26); ctx.fillText('Nazwa', PAD + 60, y + 26);
+  ctx.textAlign = 'right'; ctx.fillText('Ilość', PAD + 600, y + 26); ctx.fillText('Cena', PAD + 770, y + 26); ctx.fillText('Wartość', PAD + TW - 10, y + 26); ctx.textAlign = 'left';
+  y += 40;
+  const rows = q.items.slice();
+  if (q.labor > 0) rows.push({ name: 'Robocizna / dojazd', qty: 1, price: q.labor });
+  rows.forEach((it, i) => {
+    ctx.font = '18px sans-serif'; ctx.fillStyle = '#111';
+    const lines = Math.max(1, Math.ceil(ctx.measureText(it.name || '—').width / 470));
+    const h = 16 + lines * 24 + 12;
+    ctx.fillText(String(i + 1), PAD + 10, y + 28);
+    wrapCanvasText(ctx, it.name || '—', PAD + 60, y + 28, 470, 24);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(it.qty), PAD + 600, y + 28); ctx.fillText(qFmt(it.price), PAD + 770, y + 28);
+    ctx.font = 'bold 18px sans-serif'; ctx.fillText(qFmt(it.qty * it.price), PAD + TW - 10, y + 28); ctx.textAlign = 'left';
+    y += h;
+    ctx.fillStyle = '#e5e7eb'; ctx.fillRect(PAD, y - 1, TW, 1);
+  });
+  y += 24;
+  ctx.fillStyle = '#ecfdf5'; ctx.fillRect(PAD + TW - 380, y, 380, 62);
+  ctx.fillStyle = '#065f46'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('RAZEM DO ZAPŁATY', PAD + TW - 365, y + 38);
+  ctx.textAlign = 'right'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(qFmt(q.total), PAD + TW - 12, y + 42); ctx.textAlign = 'left';
+  y += 100;
+  if (q.notes) {
+    ctx.fillStyle = '#111'; ctx.font = 'bold 17px sans-serif'; ctx.fillText('Uwagi', PAD, y); y += 26;
+    ctx.font = '17px sans-serif'; ctx.fillStyle = '#374151';
+    const l = wrapCanvasText(ctx, q.notes, PAD, y, TW, 24); y += l * 24 + 24;
+  }
+  ctx.fillStyle = '#6b7280'; ctx.font = '15px sans-serif';
+  ctx.fillText('Ceny brutto. Wycena ważna do podanej daty.', PAD, y); y += 50;
+  // podpis
+  ctx.fillStyle = '#111'; ctx.font = 'bold 17px sans-serif';
+  ctx.fillText(q.signature ? 'Akceptuję wycenę — podpis klienta:' : 'Podpis klienta (akceptacja wyceny):', PAD, y); y += 14;
+  ctx.strokeStyle = '#b8c0cc'; ctx.lineWidth = 1.5; ctx.strokeRect(PAD, y, 420, 150);
+  if (q.signature) {
+    const img = new Image(); await new Promise(res => { img.onload = res; img.src = q.signature; });
+    ctx.drawImage(img, PAD, y, 420, 150);
+  }
+  y += 150 + 40;
+  y = drawRodoBlock(ctx, PAD, y, TW) + 20;
+  const out = document.createElement('canvas'); out.width = W; out.height = Math.min(y, cv.height);
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return out;
+}
+function canvasToA4PdfBase64(cv) {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+  const m = 10, pw = 210 - 2 * m, ph = 297 - 2 * m, sc = pw / cv.width, pagePx = ph / sc;
+  let off = 0, idx = 0;
+  while (off < cv.height) {
+    const h = Math.min(pagePx, cv.height - off);
+    const sl = document.createElement('canvas'); sl.width = cv.width; sl.height = h;
+    const sx = sl.getContext('2d'); sx.fillStyle = '#fff'; sx.fillRect(0, 0, sl.width, h); sx.drawImage(cv, 0, off, cv.width, h, 0, 0, cv.width, h);
+    if (idx > 0) pdf.addPage();
+    pdf.addImage(sl.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, pw, h * sc);
+    off += h; idx++;
+  }
+  return pdf.output('datauristring').split(',')[1];
+}
+async function quoteSendPdf(c, q) {
+  const cv = await renderQuoteCanvas(c, q);
+  const b64 = canvasToA4PdfBase64(cv);
+  const fileName = `wycena-${q.nr.replace(/\//g, '-')}-${(c.name || 'klient').replace(/[^a-z0-9]/gi, '_')}.pdf`;
+  return shareBinaryFile(fileName, b64, 'Wyślij wycenę');
+}
+async function quoteGenerate() {
+  const c = clients.find(x => x.id === quoteClientId); if (!c) return;
+  const items = qItems.filter(it => (it.name || '').trim() && qNum(it.qty) > 0).map(it => ({ name: it.name.trim(), qty: qNum(it.qty), price: qNum(it.price), partId: it.partId }));
+  const labor = qNum(document.getElementById('qLabor').value);
+  if (!items.length && labor <= 0) { showToast('Dodaj pozycję albo robociznę', true); return; }
+  const date = localDateStr(new Date());
+  const sig = qSigDirty ? document.getElementById('qSigCanvas').toDataURL('image/png') : null;
+  const q = { id: genId(), nr: nextQuoteNr(date), date, validUntil: document.getElementById('qValid').value || date, items, labor,
+    total: items.reduce((a, it) => a + it.qty * it.price, 0) + labor, notes: document.getElementById('qNotes').value.trim(),
+    signature: sig, status: sig ? 'zaakceptowana' : 'oczekuje' };
+  if (!c.quotes) c.quotes = [];
+  c.quotes.push(q); save();
+  closeModal('modalQuote');
+  const ok = await quoteSendPdf(c, q);
+  if (ok) showToast('✅ Wycena gotowa!');
+  showDetail(c.id);
+}
+function renderQuotesBox(c) {
+  const qs = (c.quotes || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!qs.length) return '';
+  return `<div style="margin-bottom:16px"><div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">Wyceny (${qs.length})</div>` + qs.map(q => {
+    const st = QUOTE_STATUS[q.status] || QUOTE_STATUS.oczekuje;
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-left:5px solid ${st[1]};border-radius:12px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:700">${q.nr} · ${formatDate(q.date)}</div><div style="font-family:var(--mono);font-weight:800;color:var(--green)">${qFmt(q.total)}</div></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <span class="pay-badge" style="margin-left:0;background:${st[1]}22;color:${st[1]};border-color:${st[1]}66" onclick="quoteCycleStatus('${c.id}','${q.id}')">${st[0]}</span>
+        <span class="pay-badge" style="margin-left:0;background:var(--blue)22;color:var(--blue);border-color:var(--blue)66" onclick="quoteResend('${c.id}','${q.id}')">📄 Wyślij ponownie</span>
+        <span class="pay-badge" style="margin-left:0;background:var(--red)22;color:var(--red);border-color:var(--red)66" onclick="quoteDelete('${c.id}','${q.id}')">🗑</span>
+      </div></div>`;
+  }).join('') + '</div>';
+}
+function quoteCycleStatus(cid, qid) {
+  const c = clients.find(x => x.id === cid), q = c && (c.quotes || []).find(x => x.id === qid); if (!q) return;
+  const order = ['oczekuje', 'zaakceptowana', 'odrzucona'];
+  q.status = order[(order.indexOf(q.status) + 1) % 3]; save(); showDetail(cid);
+}
+async function quoteResend(cid, qid) {
+  const c = clients.find(x => x.id === cid), q = c && (c.quotes || []).find(x => x.id === qid); if (!q) return;
+  await quoteSendPdf(c, q);
+}
+function quoteDelete(cid, qid) {
+  const c = clients.find(x => x.id === cid); if (!c) return;
+  if (!confirm('Usunąć tę wycenę?')) return;
+  c.quotes = (c.quotes || []).filter(x => x.id !== qid); save(); showDetail(cid);
+}
+
+// ══════════════════════════════════════════════════
+// WYSZUKIWARKA WIZYT
+// ══════════════════════════════════════════════════
+let vsLast = [];
+function openVisitSearch() {
+  const years = new Set([new Date().getFullYear()]);
+  clients.forEach(c => (c.services || []).forEach(sv => { if (sv.date) years.add(+sv.date.slice(0, 4)); }));
+  const sel = document.getElementById('vsYear');
+  sel.innerHTML = '<option value="">Wszystkie lata</option>' + [...years].sort((a, b) => b - a).map(y => `<option value="${y}">${y}</option>`).join('');
+  sel.value = String(new Date().getFullYear());
+  ['vsType', 'vsMonth', 'vsPaid'].forEach(id => { document.getElementById(id).selectedIndex = 0; });
+  ['vsCity', 'vsModel', 'vsPart'].forEach(id => { document.getElementById(id).value = ''; });
+  runVisitSearch();
+  openModal('modalVisitSearch');
+}
+function runVisitSearch() {
+  const type = document.getElementById('vsType').value, year = document.getElementById('vsYear').value, month = document.getElementById('vsMonth').value;
+  const paid = document.getElementById('vsPaid').value;
+  const city = document.getElementById('vsCity').value.trim().toLowerCase(), model = document.getElementById('vsModel').value.trim().toLowerCase(), part = document.getElementById('vsPart').value.trim().toLowerCase();
+  const out = [];
+  clients.forEach(c => {
+    if (city && !(c.city || '').toLowerCase().includes(city)) return;
+    if (model) {
+      const models = [c.boilerModel, c.boilerFabryka].concat((c.extraDevices || []).map(d => d.model)).join(' ').toLowerCase();
+      if (!models.includes(model)) return;
+    }
+    const hits = (c.services || []).filter(sv => {
+      if (type !== 'all' && (sv.type || 'konserwacja') !== type) return false;
+      if (year && (sv.date || '').slice(0, 4) !== year) return false;
+      if (month !== '' && year && +(sv.date || '').slice(5, 7) - 1 !== +month) return false;
+      if (month !== '' && !year && +(sv.date || '').slice(5, 7) - 1 !== +month) return false;
+      if (paid === 'unpaid' && !isUnpaid(sv)) return false;
+      if (part && !(sv.partsUsed || []).some(p => ((p.name || '') + ' ' + (p.number || '')).toLowerCase().includes(part))) return false;
+      return true;
+    });
+    if (hits.length) out.push({ c, hits });
+  });
+  out.sort((a, b) => (b.hits.map(h => h.date).sort().pop() || '').localeCompare(a.hits.map(h => h.date).sort().pop() || ''));
+  vsLast = out;
+  const visits = out.reduce((t, x) => t + x.hits.length, 0), sum = out.reduce((t, x) => t + x.hits.reduce((a, h) => a + zlAmount(h), 0), 0);
+  document.getElementById('vsSummary').innerHTML = `<b style="color:var(--text)">${out.length}</b> klientów · <b style="color:var(--text)">${visits}</b> wizyt · <b style="color:var(--green)">${Math.round(sum)} zł</b>`;
+  document.getElementById('vsResults').innerHTML = out.length ? out.map(x => {
+    const c = x.c, last = x.hits.map(h => h.date).sort().pop();
+    return `<div style="background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer" onclick="closeModal('modalVisitSearch');showDetail('${c.id}')">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div style="font-weight:700">${c.clientType === 'firma' && c.companyName ? c.companyName : c.name}</div><div style="font-size:12px;color:var(--muted)">${x.hits.length}× · ${formatDate(last)}</div></div>
+      <div style="font-size:12px;color:var(--muted)">${[c.street, c.city].filter(Boolean).join(', ')}${c.boilerModel ? ' · ' + c.boilerModel : ''}</div></div>`;
+  }).join('') : '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Brak wyników</div></div>';
+}
+function exportVisitSearch() {
+  if (!vsLast.length) { showToast('Brak wyników do wysłania', true); return; }
+  const headers = ['Klient', 'Telefon', 'Ulica', 'Miasto', 'Model kotła', 'Liczba wizyt', 'Ostatnia wizyta', 'Kwota'];
+  const rows = vsLast.map(x => [x.c.name, x.c.phone || '', x.c.street || '', x.c.city || '', x.c.boilerModel || '', x.hits.length, formatDate(x.hits.map(h => h.date).sort().pop()), Math.round(x.hits.reduce((a, h) => a + zlAmount(h), 0))].map(v => `"${String(v).replace(/"/g, '""')}"`));
+  const csv = [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+  shareGeneratedFile(`wizyty-${localDateStr(new Date())}.csv`, '\ufeff' + csv, 'Zapisz / wyślij listę').then(ok => { if (ok) showToast('✅ Lista gotowa'); });
 }
 
 function isUnpaid(s) { return s.paid === false && (s.billingType || 'odplatna') === 'odplatna'; }
@@ -8730,10 +9187,24 @@ function renderReminders() {
         <button class="io-btn" style="flex:1;justify-content:center;background:var(--blue);padding:10px" onclick="remindSms('${c.id}')">💬 Wyślij SMS</button>
         <button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="window.location='tel:${c.phone}'">📞</button>
         <button class="io-btn" style="flex:0 0 52px;justify-content:center;padding:10px" onclick="remindMark('${c.id}')">✔</button>
-      </div></div>`;
+      </div>
+      <button class="io-btn" style="width:100%;justify-content:center;background:var(--green);padding:10px;margin-top:8px" onclick="remindPlan('${c.id}')">📅 Zaplanuj przegląd</button></div>`;
   }).join('');
 }
 
+let pendingApClientId = null;
+// Jedno dotknięcie: otwiera okno wizyty w kalendarzu z wybranym klientem i terminem przeglądu
+function remindPlan(id) {
+  const c = clients.find(x => x.id === id); if (!c) return;
+  const today = localDateStr(new Date());
+  let date = clientDueDate(c) || today;
+  if (date < today) date = today;
+  closeModal('modalReminders');
+  pendingApClientId = c.id;
+  showTab('wizyty');
+  selectWizDay(date);
+  showToast('📅 Dotknij wolną godzinę dla: ' + c.name);
+}
 function remindMark(id) {
   const c = clients.find(x => x.id === id); if (!c) return;
   c.lastReminder = localDateStr(new Date()); save(); renderReminders();
