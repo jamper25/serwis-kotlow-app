@@ -1764,7 +1764,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </div>
 
   <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0;font-family:var(--mono)">
-    Wersja: 2026-07-12-130 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
+    Wersja: 2026-07-12-131 (Klienci w folderach, mapa klientów, wybór promienia, stała mapa)
   </div>
 </div>
 
@@ -2656,11 +2656,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="form-label">Cena zakupu (zł)</label>
       <input class="form-input" id="pPriceBuy" type="number" step="0.01" placeholder="np. 30.00">
     </div>
+  </div>
+  <div class="form-row">
     <div class="form-group">
-      <label class="form-label">Cena sprzedaży brutto (zł)</label>
-      <input class="form-input" id="pPrice" type="number" step="0.01" placeholder="np. 45.00">
+      <label class="form-label">Sprzedaż netto (zł)</label>
+      <input class="form-input" id="pPriceNet" type="number" step="0.01" inputmode="decimal" placeholder="np. 36.59" oninput="partPriceSync('net')">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sprzedaż brutto (zł)</label>
+      <input class="form-input" id="pPrice" type="number" step="0.01" inputmode="decimal" placeholder="np. 45.00" oninput="partPriceSync('gross')">
     </div>
   </div>
+  <div style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Wpisz którąkolwiek cenę — druga policzy się sama (VAT 23%).</div>
 
   <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
     <button class="btn btn-primary" onclick="savePart()">💾 Zapisz część</button>
@@ -7107,6 +7114,7 @@ function openAddPart() {
   document.getElementById('pMinStock').value = '1';
   document.getElementById('pPriceBuy').value = '';
   document.getElementById('pPrice').value = '';
+  document.getElementById('pPriceNet').value = '';
   document.getElementById('partDeleteBtn').style.display = 'none';
   document.getElementById('partHistorySection').style.display = 'none';
   openModal('modalPart');
@@ -7126,6 +7134,7 @@ function openEditPart(id) {
   document.getElementById('pMinStock').value = p.minStock || 1;
   document.getElementById('pPriceBuy').value = p.priceBuy || '';
   document.getElementById('pPrice').value = p.priceGross || '';
+  document.getElementById('pPriceNet').value = p.priceGross ? partNet(p).toFixed(2) : '';
   document.getElementById('partDeleteBtn').style.display = '';
   renderPartHistory(id);
   document.getElementById('partHistorySection').style.display = '';
@@ -7220,6 +7229,7 @@ function savePart() {
   const minStock = parseInt(document.getElementById('pMinStock').value) || 0;
   const priceBuy = parseFloat(document.getElementById('pPriceBuy').value) || 0;
   const priceGross = parseFloat(document.getElementById('pPrice').value) || 0;
+  const priceNet = priceGross ? Math.round(priceGross / (1 + VAT_RATE) * 100) / 100 : 0;
   if (!number) { showToast('❌ Podaj numer części!', true); return; }
 
   if (editingPartId) {
@@ -7227,7 +7237,7 @@ function savePart() {
     const delta = parseInt(document.getElementById('pQty').value) || 0;
     const oldQty = p.qty;
     const newQty = oldQty + delta;
-    p.number = number; p.name = name; p.qty = newQty; p.minStock = minStock; p.priceBuy = priceBuy; p.priceGross = priceGross;
+    p.number = number; p.name = name; p.qty = newQty; p.minStock = minStock; p.priceBuy = priceBuy; p.priceGross = priceGross; p.priceNet = priceNet;
     if (delta > 0 && newQty > 0) p.toOrder = false;
     if (delta !== 0) {
       magazynHistoria.push({ id: genId(), date: localDateStr(new Date()), partId: p.id, type: delta > 0 ? 'przyjecie' : 'wydanie', qty: Math.abs(delta), note: delta > 0 ? 'Przyjęcie towaru' : 'Ręczna korekta stanu' });
@@ -7236,7 +7246,7 @@ function savePart() {
     showToast(`✅ Zaktualizowano! Stan: ${newQty} szt.`);
   } else {
     const qty = parseInt(document.getElementById('pQty').value) || 0;
-    const newPart = { id: genId(), number, name, qty, minStock, priceBuy, priceGross };
+    const newPart = { id: genId(), number, name, qty, minStock, priceBuy, priceGross, priceNet };
     magazyn.push(newPart);
     if (qty > 0) {
       magazynHistoria.push({ id: genId(), date: localDateStr(new Date()), partId: newPart.id, type: 'przyjecie', qty, note: 'Dodanie do magazynu' });
@@ -7296,14 +7306,26 @@ function openRaportyHub() {
   openModal('modalRaportyHub');
 }
 
+const VAT_RATE = 0.23;
+function partNet(p) { return p.priceNet != null && p.priceGross ? p.priceNet : Math.round((p.priceGross || 0) / (1 + VAT_RATE) * 100) / 100; }
+function partPriceSync(from) {
+  const net = document.getElementById('pPriceNet'), gross = document.getElementById('pPrice');
+  const v = parseFloat(String(from === 'net' ? net.value : gross.value).replace(',', '.'));
+  if (isNaN(v)) { (from === 'net' ? gross : net).value = ''; return; }
+  if (from === 'net') gross.value = (Math.round(v * (1 + VAT_RATE) * 100) / 100).toFixed(2);
+  else net.value = (Math.round(v / (1 + VAT_RATE) * 100) / 100).toFixed(2);
+}
+
 function openMagazynReport() {
   const totalQty = magazyn.reduce((sum, p) => sum + (p.qty || 0), 0);
   const totalValue = magazyn.reduce((sum, p) => sum + (p.qty || 0) * (p.priceGross || 0), 0);
+  const totalNet = magazyn.reduce((sum, p) => sum + (p.qty || 0) * partNet(p), 0);
   const lowCount = magazyn.filter(p => p.qty <= (p.minStock || 0)).length;
   document.getElementById('magazynReportSummary').innerHTML = `
     <div><strong>Data raportu:</strong> ${formatDate(localDateStr(new Date()))}</div>
     <div style="margin-top:6px">Liczba pozycji: <strong>${magazyn.length}</strong></div>
     <div>Łączna ilość sztuk: <strong>${totalQty}</strong></div>
+    <div>Wartość magazynu (netto): <strong>${totalNet.toFixed(2)} zł</strong></div>
     <div>Wartość magazynu (brutto): <strong>${totalValue.toFixed(2)} zł</strong></div>
     ${lowCount ? `<div style="color:var(--red);margin-top:6px">⚠️ ${lowCount} pozycji poniżej minimalnego stanu</div>` : ''}
   `;
@@ -7312,15 +7334,15 @@ function openMagazynReport() {
 
 async function generateMagazynReport() {
   const sorted = [...magazyn].sort((a, b) => a.number.localeCompare(b.number));
-  const headers = ['Numer części', 'Nazwa', 'Ilość na stanie', 'Cena jednostkowa brutto (zł)', 'Wartość (zł)'];
+  const headers = ['Numer części', 'Nazwa', 'Ilość na stanie', 'Cena netto (zł)', 'Cena brutto (zł)', 'Wartość netto (zł)', 'Wartość brutto (zł)'];
   const rows = sorted.map(p => {
-    const value = (p.qty || 0) * (p.priceGross || 0);
-    return [p.number, p.name || '', String(p.qty || 0), (p.priceGross || 0).toFixed(2), value.toFixed(2)]
+    const q = p.qty || 0, net = partNet(p), gross = p.priceGross || 0;
+    return [p.number, p.name || '', String(q), net.toFixed(2), gross.toFixed(2), (q * net).toFixed(2), (q * gross).toFixed(2)]
       .map(v => `"${String(v).replace(/"/g, '""')}"`);
   });
-  const totalQty = sorted.reduce((sum, p) => sum + (p.qty || 0), 0);
   const totalValue = sorted.reduce((sum, p) => sum + (p.qty || 0) * (p.priceGross || 0), 0);
-  rows.push(['', '', '', 'SUMA:', totalValue.toFixed(2)].map(v => `"${v}"`));
+  const totalNet = sorted.reduce((sum, p) => sum + (p.qty || 0) * partNet(p), 0);
+  rows.push(['', '', '', '', 'SUMA:', totalNet.toFixed(2), totalValue.toFixed(2)].map(v => `"${v}"`));
 
   const dateStamp = localDateStr(new Date());
   const csv = [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
@@ -7328,7 +7350,7 @@ async function generateMagazynReport() {
 
   closeModal('modalMagazynReport');
   const ok = await shareGeneratedFile(fileName, csv, 'Zapisz / wyślij raport magazynowy');
-  if (ok) showToast(`✅ Raport gotowy! Łączna wartość: ${totalValue.toFixed(2)} zł`);
+  if (ok) showToast(`✅ Raport gotowy! Wartość brutto: ${totalValue.toFixed(2)} zł`);
 }
 
 // Kafelek-folder (Magazyn, Klienci)
@@ -7393,7 +7415,7 @@ function renderMagazyn() {
         <div class="zl-kwota" style="color:${isLow ? 'var(--red)' : 'var(--green)'}">${p.qty} szt.</div>
       </div>
       ${p.name ? `<div class="zl-desc">${p.name}</div>` : ''}
-      ${(p.priceBuy || p.priceGross) ? `<div class="zl-desc" style="color:var(--muted)">${p.priceBuy ? `zakup: ${p.priceBuy.toFixed(2)} zł` : ''}${p.priceBuy && p.priceGross ? ' · ' : ''}${p.priceGross ? `sprzedaż: ${p.priceGross.toFixed(2)} zł` : ''}</div>` : ''}
+      ${(p.priceBuy || p.priceGross) ? `<div class="zl-desc" style="color:var(--muted)">${p.priceBuy ? `zakup: ${p.priceBuy.toFixed(2)} zł` : ''}${p.priceBuy && p.priceGross ? ' · ' : ''}${p.priceGross ? `netto: ${partNet(p).toFixed(2)} · brutto: ${p.priceGross.toFixed(2)} zł` : ''}</div>` : ''}
       ${isLow ? `<div class="zl-desc" style="color:var(--red)">⚠️ Poniżej minimalnego stanu (${p.minStock})</div>` : ''}
     </div>`;
   }).join('');
